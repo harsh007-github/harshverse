@@ -109,9 +109,214 @@ body {
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* Agent active outline highlight */
+/* Agent active outline highlight (used only on untagged fallback targets) */
 [data-agent-outline="true"] {
   box-shadow: 0 0 0 1px var(--agent-outline-color, rgba(59, 130, 246, 0.55));
+}
+
+/* =========================================================
+   Build-State Protocol (gated strictly on live desktop mode)
+   ========================================================= */
+
+/* Safe default wireframe for untagged pending targets so parent containers never hide active children */
+:root[data-build-mode="live"] [data-build-state="pending"]:not([data-build-kind]):not(:focus-visible) {
+  outline: 1px dashed rgba(255, 255, 255, 0.14);
+  outline-offset: -1px;
+}
+
+:root[data-build-mode="live"] [data-build-state="active"]:not([data-build-kind]):not([data-build-action="review"]) {
+  outline: 1px solid color-mix(in srgb, var(--build-agent-color, #3b82f6) 55%, transparent);
+  outline-offset: -1px;
+  transition: outline-color 240ms ease-out;
+}
+
+/* Active reviewer scan halo (does not obscure already-built content) */
+:root[data-build-mode="live"] [data-build-action="review"][data-build-state="active"] {
+  outline: 1px solid rgba(249, 115, 22, 0.55);
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.14);
+}
+
+/* Frame / perimeter drawing (Architect) */
+:root[data-build-mode="live"] [data-build-kind="frame"] {
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--build-agent-color, #3b82f6), var(--build-agent-color, #3b82f6)),
+    linear-gradient(var(--build-agent-color, #3b82f6), var(--build-agent-color, #3b82f6)),
+    linear-gradient(var(--build-agent-color, #3b82f6), var(--build-agent-color, #3b82f6)),
+    linear-gradient(var(--build-agent-color, #3b82f6), var(--build-agent-color, #3b82f6));
+  background-position: left top, right top, right bottom, left bottom;
+  background-size: 0% 1px, 1px 0%, 0% 1px, 1px 0%;
+  transition: border-color 360ms ease-out;
+}
+
+:root[data-build-mode="live"] [data-build-kind="frame"][data-build-state="pending"] {
+  border-color: rgba(255, 255, 255, 0.04);
+  background-size: 0% 1px, 1px 0%, 0% 1px, 1px 0%;
+}
+
+:root[data-build-mode="live"] [data-build-kind="frame"][data-build-state="active"]:not([data-build-built="true"]):not([data-build-driven="raf"]) {
+  background-size: 100% 1px, 1px 100%, 100% 1px, 1px 100%;
+  transition:
+    background-size 480ms var(--ease-out-expo),
+    border-color 360ms ease-out;
+}
+
+:root[data-build-mode="live"] [data-build-kind="frame"][data-build-state="active"][data-build-driven="raf"]:not([data-build-built="true"]) {
+  background-size:
+    clamp(0%, calc(var(--build-progress, 0) * 400%), 100%) 1px,
+    1px clamp(0%, calc((var(--build-progress, 0) - 0.25) * 400%), 100%),
+    clamp(0%, calc((var(--build-progress, 0) - 0.5) * 400%), 100%) 1px,
+    1px clamp(0%, calc((var(--build-progress, 0) - 0.75) * 400%), 100%);
+  transition: none;
+}
+
+:root[data-build-mode="live"] [data-build-kind="frame"][data-build-built="true"] {
+  background-image: none;
+}
+
+/* Text left-to-right clip reveal (Frontend) */
+:root[data-build-mode="live"] [data-build-kind="text"][data-build-state="pending"]:not([data-build-built="true"]) {
+  clip-path: inset(-10% 100% -14% 0);
+}
+
+:root[data-build-mode="live"] [data-build-kind="text"][data-build-state="active"]:not([data-build-built="true"]):not([data-build-driven="raf"]) {
+  clip-path: inset(-10% 0% -14% 0);
+  transition: clip-path 520ms var(--ease-out-expo);
+}
+
+:root[data-build-mode="live"] [data-build-kind="text"][data-build-state="active"][data-build-driven="raf"]:not([data-build-built="true"]) {
+  clip-path: inset(-10% calc((1 - var(--build-progress, 0)) * 100%) -14% 0);
+  transition: none;
+}
+
+:root[data-build-mode="live"] [data-build-kind="text"][data-build-built="true"] {
+  clip-path: inset(-10% 0% -14% 0);
+  transition: clip-path 240ms ease-out;
+}
+
+/* Card / panel staggered reveal (Architect / Frontend / Backend) */
+:root[data-build-mode="live"] [data-build-kind="card"][data-build-state="pending"]:not([data-build-built="true"]),
+:root[data-build-mode="live"] [data-build-kind="reveal"][data-build-state="pending"]:not([data-build-built="true"]) {
+  opacity: 0.08;
+  transform: translateY(8px);
+}
+
+:root[data-build-mode="live"] [data-build-kind="card"][data-build-state="active"]:not([data-build-built="true"]):not([data-build-driven="raf"]),
+:root[data-build-mode="live"] [data-build-kind="reveal"][data-build-state="active"]:not([data-build-built="true"]):not([data-build-driven="raf"]) {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 380ms ease-out,
+    transform 420ms var(--ease-out-expo);
+}
+
+:root[data-build-mode="live"] [data-build-kind="card"][data-build-state="active"][data-build-driven="raf"]:not([data-build-built="true"]),
+:root[data-build-mode="live"] [data-build-kind="reveal"][data-build-state="active"][data-build-driven="raf"]:not([data-build-built="true"]) {
+  opacity: calc(0.08 + var(--build-progress, 0) * 0.92);
+  transform: translateY(calc((1 - var(--build-progress, 0)) * 8px));
+  transition: none;
+}
+
+:root[data-build-mode="live"] [data-build-kind="card"][data-build-built="true"],
+:root[data-build-mode="live"] [data-build-kind="reveal"][data-build-built="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 280ms ease-out,
+    transform 320ms var(--ease-out-expo);
+}
+
+/* Text highlight wipe (Researcher) */
+:root[data-build-mode="live"] [data-build-kind="highlight"] {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to right,
+    var(--highlight-fill, rgba(6, 182, 212, 0.18)),
+    var(--highlight-fill, rgba(6, 182, 212, 0.18))
+  );
+  background-repeat: no-repeat;
+  background-position: left center;
+}
+
+:root[data-build-mode="live"] [data-build-kind="highlight"][data-build-state="pending"]:not([data-build-built="true"]) {
+  background-size: 0% 100%;
+  color: inherit;
+}
+
+:root[data-build-mode="live"] [data-build-kind="highlight"][data-build-state="active"]:not([data-build-built="true"]):not([data-build-driven="raf"]) {
+  background-size: 100% 100%;
+  transition:
+    background-size 480ms var(--ease-out-expo),
+    color 320ms ease-out;
+}
+
+:root[data-build-mode="live"] [data-build-kind="highlight"][data-build-state="active"][data-build-driven="raf"]:not([data-build-built="true"]) {
+  background-size: calc(var(--build-progress, 0) * 100%) 100%;
+  transition: none;
+}
+
+:root[data-build-mode="live"] [data-build-kind="highlight"][data-build-built="true"] {
+  background-size: 100% 100%;
+}
+
+/* SVG stroke draw helper driven by --build-progress (pathLength="1") */
+:root[data-build-mode="live"] .build-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--build-progress, 1));
+}
+
+:root[data-build-mode="live"] .build-stroke-pending {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Persistent reviewer approval corner stamp */
+@keyframes stampPop {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+[data-build-stamp="true"] {
+  position: relative;
+}
+
+[data-build-stamp="true"][data-build-reviewed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  color: #f97316;
+  background-color: #111115;
+  border: 1px solid rgba(249, 115, 22, 0.65);
+  pointer-events: none;
+  z-index: 2;
+  animation: stampPop 240ms var(--ease-out-expo) both;
+}
+
+/* Inline progress fill helper */
+.build-progress-fill {
+  transform-origin: left center;
+  transform: scaleX(var(--build-progress, 1));
 }
 
 /* Pipeline packet animation */
@@ -136,13 +341,6 @@ body {
   animation: packetFlow 2.2s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-packet {
-    animation: none;
-    opacity: 0.4;
-  }
-}
-
 /* Blinking cursor for typing effect */
 @keyframes caretBlink {
   0%, 49% {
@@ -155,4 +353,48 @@ body {
 
 .animate-caret {
   animation: caretBlink 0.9s steps(1) infinite;
+}
+
+.build-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: 3px;
+  vertical-align: -0.08em;
+  background-color: var(--build-agent-color, #8b5cf6);
+  animation: caretBlink 0.9s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-packet {
+    animation: none;
+    opacity: 0.4;
+  }
+
+  .animate-caret,
+  .build-caret {
+    animation: none;
+    opacity: 0;
+  }
+
+  [data-build-stamp="true"][data-build-reviewed="true"]::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  [data-build-state] {
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+    transition: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background-size: 100% 100% !important;
+  }
+
+  .build-stroke,
+  .build-stroke-pending {
+    stroke-dashoffset: 0 !important;
+  }
 }

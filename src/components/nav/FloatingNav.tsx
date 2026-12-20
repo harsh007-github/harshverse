@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Command } from "lucide-react";
-import { useAgent } from "../../agents/AgentContext";
+import { useAgentTelemetry } from "../../agents/AgentContext";
 
 const NAV_ITEMS = [
   { id: "about", label: "About" },
@@ -16,19 +16,38 @@ interface FloatingNavProps {
 }
 
 export function FloatingNav({ onOpenPalette }: FloatingNavProps) {
-  const { activeSection } = useAgent();
-  const [progress, setProgress] = useState(0);
+  const { activeSection } = useAgentTelemetry();
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafId: number | null = null;
+
+    const updateProgress = () => {
+      rafId = null;
+      const bar = progressBarRef.current;
+      if (!bar) return;
       const doc = document.documentElement;
       const scrollTop = doc.scrollTop || document.body.scrollTop;
       const scrollHeight = doc.scrollHeight - doc.clientHeight;
-      setProgress(scrollHeight > 0 ? Math.min(1, Math.max(0, scrollTop / scrollHeight)) : 0);
+      const progress = scrollHeight > 0 ? Math.min(1, Math.max(0, scrollTop / scrollHeight)) : 0;
+      bar.style.transform = `scaleX(${progress})`;
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, []);
 
   return (
@@ -39,8 +58,9 @@ export function FloatingNav({ onOpenPalette }: FloatingNavProps) {
         className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-white/[0.04]"
       >
         <div
+          ref={progressBarRef}
           className="h-full bg-gradient-to-r from-[#3b82f6] via-[#8b5cf6] to-[#22c55e] transition-transform duration-100 origin-left will-change-transform"
-          style={{ transform: `scaleX(${progress})` }}
+          style={{ transform: "scaleX(0)" }}
         />
       </div>
 
