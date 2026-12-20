@@ -1,0 +1,3620 @@
+﻿=== FILE TREE (41 files) ===
+index.html
+package.json
+src\agents\AgentContext.tsx
+src\agents\AgentController.ts
+src\agents\agents.config.ts
+src\agents\CursorLayer.tsx
+src\agents\types.ts
+src\App.tsx
+src\components\diagrams\PipelineDiagram.tsx
+src\components\log\AgentActivityLog.tsx
+src\components\nav\CommandPalette.tsx
+src\components\nav\FloatingNav.tsx
+src\components\sections\AboutSection.tsx
+src\components\sections\AchievementsSection.tsx
+src\components\sections\ContactSection.tsx
+src\components\sections\EducationSection.tsx
+src\components\sections\HeroSection.tsx
+src\components\sections\LeadershipSection.tsx
+src\components\sections\ProjectsSection.tsx
+src\components\sections\SkillsSection.tsx
+src\components\ui\SectionHeader.tsx
+src\data\achievements.ts
+src\data\links.ts
+src\data\profile.ts
+src\data\projects.ts
+src\data\skills.ts
+src\hooks\useSectionObserver.ts
+src\main.tsx
+src\sequences\about.ts
+src\sequences\achievements.ts
+src\sequences\contact.ts
+src\sequences\education.ts
+src\sequences\hero.ts
+src\sequences\leadership.ts
+src\sequences\projects.ts
+src\sequences\skills.ts
+src\styles\index.css
+tsconfig.app.json
+tsconfig.json
+tsconfig.node.json
+vite.config.ts
+
+===== FILE: index.html =====
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Harsh Khandelwal — Software Developer | AI &amp; Backend Engineering</title>
+    <meta
+      name="description"
+      content="Portfolio of Harsh Khandelwal — Software Developer, AI &amp; Backend Engineer, and Competitive Programmer. Building intelligent systems, solving complex problems, and turning ideas into working software."
+    />
+    <meta name="theme-color" content="#0a0a0c" />
+    <meta property="og:title" content="Harsh Khandelwal — Software Developer | AI &amp; Backend Engineering" />
+    <meta
+      property="og:description"
+      content="Building intelligent systems, solving complex problems, and turning ideas into working software."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Harsh Khandelwal — Software Developer" />
+    <meta
+      name="twitter:description"
+      content="AI &amp; Backend Engineering, Full-Stack Systems, and Competitive Programming."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="https://example.com/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Harsh Khandelwal",
+        "jobTitle": "Software Developer",
+        "description": "Software Developer | AI & Backend Engineering | Competitive Programmer",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Jaipur",
+          "addressRegion": "Rajasthan",
+          "addressCountry": "IN"
+        },
+        "email": "mailto:khandelwalharsh401@gmail.com",
+        "sameAs": [
+          "https://github.com/harsh007-github",
+          "https://linkedin.com/in/harshkhandelwal18",
+          "https://leetcode.com/u/HarshXP"
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-[#0a0a0c] text-[#f4f4f5] antialiased selection:bg-[#3b82f6]/30 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+===== FILE: package.json =====
+{
+  "name": "harsh-khandelwal-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.1.1",
+    "@fontsource/jetbrains-mono": "^5.1.1",
+    "framer-motion": "^12.4.7",
+    "gsap": "^3.12.7",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "@vitejs/plugin-react": "^4.3.4"
+  }
+}
+
+
+===== FILE: src\agents\AgentContext.tsx =====
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AgentController } from "./AgentController";
+import type { AgentLogEntry } from "./types";
+
+interface AgentContextValue {
+  controller: AgentController;
+  logs: AgentLogEntry[];
+  activeSection: string;
+  activeCount: number;
+  cursorsEnabled: boolean;
+  prefersReducedMotion: boolean;
+}
+
+const AgentContext = createContext<AgentContextValue | null>(null);
+
+export function AgentProvider({ children }: { children: ReactNode }) {
+  const controllerRef = useRef<AgentController | null>(null);
+  if (!controllerRef.current) {
+    controllerRef.current = new AgentController();
+  }
+  const controller = controllerRef.current;
+
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isTouchOrMobile, setIsTouchOrMobile] = useState(false);
+  const [logs, setLogs] = useState<AgentLogEntry[]>([]);
+  const [activeSection, setActiveSection] = useState("hero");
+  const [activeCount, setActiveCount] = useState(0);
+
+  useEffect(() => {
+    const mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mqCoarse = window.matchMedia("(pointer: coarse)");
+    const updateMedia = () => {
+      setPrefersReducedMotion(mqReduce.matches);
+      setIsTouchOrMobile(mqCoarse.matches || window.innerWidth < 768);
+    };
+    updateMedia();
+    mqReduce.addEventListener("change", updateMedia);
+    mqCoarse.addEventListener("change", updateMedia);
+    window.addEventListener("resize", updateMedia, { passive: true });
+    return () => {
+      mqReduce.removeEventListener("change", updateMedia);
+      mqCoarse.removeEventListener("change", updateMedia);
+      window.removeEventListener("resize", updateMedia);
+    };
+  }, []);
+
+  const cursorsEnabled = !prefersReducedMotion && !isTouchOrMobile;
+
+  useEffect(() => {
+    controller.mount();
+    const unsub = controller.subscribe(() => {
+      setLogs(controller.getLogs());
+      setActiveSection(controller.getActiveSection());
+      setActiveCount(controller.getActiveCount());
+    });
+    return () => {
+      unsub();
+      controller.unmount();
+    };
+  }, [controller]);
+
+  useEffect(() => {
+    controller.setEnabled(cursorsEnabled);
+  }, [controller, cursorsEnabled]);
+
+  const value = useMemo<AgentContextValue>(
+    () => ({
+      controller,
+      logs,
+      activeSection,
+      activeCount,
+      cursorsEnabled,
+      prefersReducedMotion,
+    }),
+    [controller, logs, activeSection, activeCount, cursorsEnabled, prefersReducedMotion]
+  );
+
+  return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>;
+}
+
+export function useAgent() {
+  const ctx = useContext(AgentContext);
+  if (!ctx) throw new Error("useAgent must be used within AgentProvider");
+  return ctx;
+}
+
+
+===== FILE: src\agents\AgentController.ts =====
+import { AGENT_LIST, AGENTS, type AgentId } from "./agents.config";
+import type {
+  AgentAction,
+  AgentLogEntry,
+  AgentRuntimeState,
+  SectionSequence,
+  SequenceStep,
+} from "./types";
+
+type SnapshotListener = () => void;
+
+function nowTime(): string {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8);
+}
+
+export class AgentController {
+  private states = new Map<AgentId, AgentRuntimeState>();
+  private cursorEls = new Map<AgentId, HTMLElement>();
+  private labelEls = new Map<AgentId, HTMLElement>();
+  private statusEls = new Map<AgentId, HTMLElement>();
+  private listeners = new Set<SnapshotListener>();
+
+  private rafId: number | null = null;
+  private isRunning = false;
+  private isTabHidden = false;
+  private enabled = true;
+  private activeRunToken = 0;
+  private completedSections = new Set<string>();
+  private activeSection = "hero";
+
+  private logSeq = 0;
+  private logs: AgentLogEntry[] = [];
+  private activeCount = 0;
+  private pendingTimers = new Set<number>();
+
+  private handleResizeBound: () => void;
+  private handleScrollBound: () => void;
+  private handleVisibilityBound: () => void;
+
+  constructor() {
+    const w = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const h = typeof window !== "undefined" ? window.innerHeight : 720;
+
+    for (const cfg of AGENT_LIST) {
+      const startX = w * cfg.restOffset.x;
+      const startY = h * cfg.restOffset.y;
+      this.states.set(cfg.id, {
+        id: cfg.id,
+        x: startX,
+        y: startY,
+        targetX: startX,
+        targetY: startY,
+        targetSelector: null,
+        targetAnchor: "top-left",
+        action: "idle",
+        status: "ready",
+        visible: false,
+        active: false,
+      });
+    }
+
+    this.handleResizeBound = () => this.recomputeTargets();
+    this.handleScrollBound = () => this.recomputeTargets();
+    this.handleVisibilityBound = () => {
+      this.isTabHidden = document.hidden;
+      if (this.isTabHidden) {
+        this.stopLoop();
+      } else if (this.hasActiveMotion()) {
+        this.startLoop();
+      }
+    };
+  }
+
+  public mount() {
+    window.addEventListener("resize", this.handleResizeBound, { passive: true });
+    window.addEventListener("scroll", this.handleScrollBound, { passive: true });
+    document.addEventListener("visibilitychange", this.handleVisibilityBound);
+  }
+
+  public unmount() {
+    window.removeEventListener("resize", this.handleResizeBound);
+    window.removeEventListener("scroll", this.handleScrollBound);
+    document.removeEventListener("visibilitychange", this.handleVisibilityBound);
+    this.cancel();
+    this.stopLoop();
+  }
+
+  public setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    if (!enabled) {
+      this.cancel();
+      this.stopLoop();
+      for (const s of this.states.values()) {
+        s.visible = false;
+        s.active = false;
+        s.action = "idle";
+        s.status = "idle";
+      }
+      this.syncCursorDOM();
+      this.pushLog("architect", "idle", "Static build complete (reduced motion / touch mode)");
+      this.emit();
+    }
+  }
+
+  public registerCursorDOM(
+    id: AgentId,
+    el: HTMLElement | null,
+    labelEl: HTMLElement | null,
+    statusEl: HTMLElement | null
+  ) {
+    if (el) this.cursorEls.set(id, el);
+    else this.cursorEls.delete(id);
+
+    if (labelEl) this.labelEls.set(id, labelEl);
+    else this.labelEls.delete(id);
+
+    if (statusEl) this.statusEls.set(id, statusEl);
+    else this.statusEls.delete(id);
+  }
+
+  public subscribe(listener: SnapshotListener) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public getLogs(): AgentLogEntry[] {
+    return this.logs;
+  }
+
+  public getActiveSection(): string {
+    return this.activeSection;
+  }
+
+  public getActiveCount(): number {
+    return this.activeCount;
+  }
+
+  public hasCompleted(sectionId: string): boolean {
+    return this.completedSections.has(sectionId);
+  }
+
+  public setActiveSection(sectionId: string) {
+    if (this.activeSection !== sectionId) {
+      this.activeSection = sectionId;
+      this.emit();
+    }
+  }
+
+  public pushLog(agent: AgentId, action: AgentAction, message: string) {
+    const entry: AgentLogEntry = {
+      id: ++this.logSeq,
+      agent,
+      action,
+      message,
+      timestamp: nowTime(),
+    };
+    this.logs = [...this.logs.slice(-29), entry];
+    this.emit();
+  }
+
+  public cancel() {
+    this.activeRunToken++;
+    for (const t of this.pendingTimers) {
+      window.clearTimeout(t);
+    }
+    this.pendingTimers.clear();
+    this.activeCount = 0;
+    for (const s of this.states.values()) {
+      s.active = false;
+      s.action = "idle";
+    }
+    this.emit();
+  }
+
+  public resetSection(sectionId: string) {
+    this.completedSections.delete(sectionId);
+  }
+
+  public async runSequence(seq: SectionSequence, force = false) {
+    if (!this.enabled) {
+      this.completedSections.add(seq.id);
+      return;
+    }
+    if (!force && this.completedSections.has(seq.id)) return;
+
+    this.completedSections.add(seq.id);
+    const token = ++this.activeRunToken;
+    this.activeSection = seq.id;
+
+    for (const step of seq.steps) {
+      if (token !== this.activeRunToken) return;
+      await this.executeStep(step, token);
+    }
+
+    if (token === this.activeRunToken) {
+      this.parkAgents();
+      this.activeCount = 0;
+      this.emit();
+    }
+  }
+
+  private async executeStep(step: SequenceStep, token: number): Promise<void> {
+    if (token !== this.activeRunToken) return;
+
+    if (step.type === "wait") {
+      await this.sleep(step.duration);
+      return;
+    }
+
+    if (step.type === "parallel") {
+      await Promise.all(step.steps.map((s) => this.executeStep(s, token)));
+      return;
+    }
+
+    const state = this.states.get(step.agent);
+    if (!state) return;
+
+    state.visible = true;
+    state.active = true;
+    this.recomputeActiveCount();
+
+    if (step.type === "move") {
+      state.action = "move";
+      state.status = step.status ?? "moving";
+      state.targetSelector = step.target;
+      state.targetAnchor = step.anchor ?? "top-left";
+      this.updateTargetFromSelector(state);
+      this.startLoop();
+      this.syncCursorDOM();
+      await this.sleep(step.duration ?? 480);
+      return;
+    }
+
+    // Action steps: draw, type, select, reveal, review
+    state.action = step.type;
+    state.status = step.type;
+    state.targetSelector = step.target;
+    this.updateTargetFromSelector(state);
+    this.startLoop();
+    this.syncCursorDOM();
+
+    const targetEl = document.querySelector<HTMLElement>(step.target);
+    if (targetEl) {
+      targetEl.dataset.agentOutline = "true";
+      targetEl.style.setProperty("--agent-outline-color", AGENTS[step.agent].color);
+    }
+
+    this.pushLog(step.agent, step.type, step.message);
+    await this.sleep(step.duration ?? 520);
+
+    if (targetEl && token === this.activeRunToken) {
+      delete targetEl.dataset.agentOutline;
+    }
+  }
+
+  private parkAgents() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (const cfg of AGENT_LIST) {
+      const s = this.states.get(cfg.id);
+      if (!s) continue;
+      s.active = false;
+      s.action = "idle";
+      s.status = "idle";
+      s.targetSelector = null;
+      s.targetX = Math.max(40, w * cfg.restOffset.x - 40);
+      s.targetY = Math.max(80, h * cfg.restOffset.y);
+    }
+    this.syncCursorDOM();
+    this.startLoop();
+  }
+
+  private recomputeTargets() {
+    for (const s of this.states.values()) {
+      if (s.targetSelector) {
+        this.updateTargetFromSelector(s);
+      }
+    }
+  }
+
+  private updateTargetFromSelector(state: AgentRuntimeState) {
+    if (!state.targetSelector) return;
+    const el = document.querySelector<HTMLElement>(state.targetSelector);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    let x = rect.left + 12;
+    let y = rect.top + 12;
+
+    if (state.targetAnchor === "center") {
+      x = rect.left + rect.width * 0.5;
+      y = rect.top + rect.height * 0.5;
+    } else if (state.targetAnchor === "right") {
+      x = rect.right - 20;
+      y = rect.top + rect.height * 0.5;
+    } else if (state.targetAnchor === "bottom-right") {
+      x = rect.right - 16;
+      y = rect.bottom - 16;
+    }
+
+    // Clamp to visible viewport
+    state.targetX = Math.max(12, Math.min(window.innerWidth - 110, x));
+    state.targetY = Math.max(12, Math.min(window.innerHeight - 40, y));
+  }
+
+  private hasActiveMotion(): boolean {
+    for (const s of this.states.values()) {
+      const dx = Math.abs(s.targetX - s.x);
+      const dy = Math.abs(s.targetY - s.y);
+      if (dx > 0.6 || dy > 0.6 || s.active) return true;
+    }
+    return false;
+  }
+
+  private startLoop() {
+    if (this.isRunning || this.isTabHidden || !this.enabled) return;
+    this.isRunning = true;
+    const tick = () => {
+      if (this.isTabHidden || !this.enabled) {
+        this.stopLoop();
+        return;
+      }
+
+      let stillMoving = false;
+      for (const cfg of AGENT_LIST) {
+        const s = this.states.get(cfg.id);
+        if (!s) continue;
+        const dx = s.targetX - s.x;
+        const dy = s.targetY - s.y;
+
+        if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
+          s.x += dx * cfg.speed;
+          s.y += dy * cfg.speed;
+          stillMoving = true;
+        } else {
+          s.x = s.targetX;
+          s.y = s.targetY;
+        }
+
+        if (s.active) stillMoving = true;
+
+        const el = this.cursorEls.get(cfg.id);
+        if (el) {
+          el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`;
+          el.style.opacity = s.visible ? (s.active ? "1" : "0.42") : "0";
+        }
+      }
+
+      if (stillMoving) {
+        this.rafId = window.requestAnimationFrame(tick);
+      } else {
+        this.stopLoop();
+      }
+    };
+    this.rafId = window.requestAnimationFrame(tick);
+  }
+
+  private stopLoop() {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.isRunning = false;
+  }
+
+  private syncCursorDOM() {
+    for (const cfg of AGENT_LIST) {
+      const s = this.states.get(cfg.id);
+      if (!s) continue;
+      const el = this.cursorEls.get(cfg.id);
+      if (el) {
+        el.style.opacity = s.visible ? (s.active ? "1" : "0.42") : "0";
+      }
+      const statusEl = this.statusEls.get(cfg.id);
+      if (statusEl) {
+        statusEl.textContent = s.active ? s.status : "";
+      }
+      const labelEl = this.labelEls.get(cfg.id);
+      if (labelEl) {
+        labelEl.style.borderColor = s.active ? cfg.color : "rgba(255,255,255,0.12)";
+      }
+    }
+  }
+
+  private recomputeActiveCount() {
+    let count = 0;
+    for (const s of this.states.values()) {
+      if (s.active) count++;
+    }
+    this.activeCount = count;
+    this.emit();
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const id = window.setTimeout(() => {
+        this.pendingTimers.delete(id);
+        resolve();
+      }, ms);
+      this.pendingTimers.add(id);
+    });
+  }
+
+  private emit() {
+    for (const l of this.listeners) l();
+  }
+}
+
+
+===== FILE: src\agents\agents.config.ts =====
+export type AgentId = "architect" | "frontend" | "backend" | "researcher" | "reviewer";
+
+export interface AgentConfig {
+  id: AgentId;
+  name: string;
+  role: string;
+  color: string;
+  speed: number; // lerp stiffness factor (higher = faster)
+  restOffset: { x: number; y: number }; // percentage of viewport for idle park
+}
+
+export const AGENTS: Record<AgentId, AgentConfig> = {
+  architect: {
+    id: "architect",
+    name: "ARCHITECT",
+    role: "Layout & Structure",
+    color: "#3b82f6",
+    speed: 0.11,
+    restOffset: { x: 0.92, y: 0.22 },
+  },
+  frontend: {
+    id: "frontend",
+    name: "FRONTEND",
+    role: "UI & Typography",
+    color: "#8b5cf6",
+    speed: 0.13,
+    restOffset: { x: 0.94, y: 0.36 },
+  },
+  backend: {
+    id: "backend",
+    name: "BACKEND",
+    role: "Systems & Diagrams",
+    color: "#22c55e",
+    speed: 0.10,
+    restOffset: { x: 0.93, y: 0.50 },
+  },
+  researcher: {
+    id: "researcher",
+    name: "RESEARCHER",
+    role: "Data & Highlights",
+    color: "#06b6d4",
+    speed: 0.12,
+    restOffset: { x: 0.95, y: 0.64 },
+  },
+  reviewer: {
+    id: "reviewer",
+    name: "REVIEWER",
+    role: "Polish & Verification",
+    color: "#f97316",
+    speed: 0.14,
+    restOffset: { x: 0.92, y: 0.78 },
+  },
+};
+
+export const AGENT_LIST: AgentConfig[] = [
+  AGENTS.architect,
+  AGENTS.frontend,
+  AGENTS.backend,
+  AGENTS.researcher,
+  AGENTS.reviewer,
+];
+
+
+===== FILE: src\agents\CursorLayer.tsx =====
+import { useEffect, useRef } from "react";
+import { AGENT_LIST, type AgentConfig } from "./agents.config";
+import { useAgent } from "./AgentContext";
+
+function AgentCursorItem({ config }: { config: AgentConfig }) {
+  const { controller } = useAgent();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    controller.registerCursorDOM(config.id, rootRef.current, labelRef.current, statusRef.current);
+    return () => {
+      controller.registerCursorDOM(config.id, null, null, null);
+    };
+  }, [controller, config.id]);
+
+  return (
+    <div
+      ref={rootRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed top-0 left-0 z-40 will-change-transform transition-opacity duration-300"
+      style={{ opacity: 0 }}
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        fill="none"
+        className="drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+      >
+        <path
+          d="M2.5 2L15 7.2L9.2 9.4L7 15.2L2.5 2Z"
+          fill={config.color}
+          stroke="#0a0a0c"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div
+        ref={labelRef}
+        className="ml-3 -mt-1 flex items-center gap-1.5 border border-white/15 bg-[#111115]/95 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-zinc-200 backdrop-blur-sm"
+      >
+        <span
+          className="h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: config.color }}
+        />
+        <span>{config.name}</span>
+        <span ref={statusRef} className="text-[8px] text-zinc-400" />
+      </div>
+    </div>
+  );
+}
+
+export function CursorLayer() {
+  const { cursorsEnabled } = useAgent();
+  if (!cursorsEnabled) return null;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+      {AGENT_LIST.map((agent) => (
+        <AgentCursorItem key={agent.id} config={agent} />
+      ))}
+    </div>
+  );
+}
+
+
+===== FILE: src\agents\types.ts =====
+import type { AgentId } from "./agents.config";
+
+export type AgentAction =
+  | "idle"
+  | "move"
+  | "draw"
+  | "type"
+  | "select"
+  | "reveal"
+  | "review";
+
+export interface AgentLogEntry {
+  id: number;
+  agent: AgentId;
+  action: AgentAction;
+  message: string;
+  timestamp: string;
+}
+
+export interface AgentRuntimeState {
+  id: AgentId;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  targetSelector: string | null;
+  targetAnchor: "top-left" | "center" | "right" | "bottom-right";
+  action: AgentAction;
+  status: string;
+  visible: boolean;
+  active: boolean;
+}
+
+export type SequenceStep =
+  | {
+      type: "move";
+      agent: AgentId;
+      target: string;
+      anchor?: "top-left" | "center" | "right" | "bottom-right";
+      status?: string;
+      duration?: number;
+    }
+  | {
+      type: "draw" | "type" | "select" | "reveal" | "review";
+      agent: AgentId;
+      target: string;
+      message: string;
+      duration?: number;
+    }
+  | {
+      type: "wait";
+      duration: number;
+    }
+  | {
+      type: "parallel";
+      steps: SequenceStep[];
+    };
+
+export interface SectionSequence {
+  id: string;
+  steps: SequenceStep[];
+}
+
+
+===== FILE: src\App.tsx =====
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { AgentProvider, useAgent } from "./agents/AgentContext";
+import { CursorLayer } from "./agents/CursorLayer";
+import { FloatingNav } from "./components/nav/FloatingNav";
+import { AgentActivityLog } from "./components/log/AgentActivityLog";
+import { HeroSection } from "./components/sections/HeroSection";
+import { AboutSection } from "./components/sections/AboutSection";
+import { EducationSection } from "./components/sections/EducationSection";
+import { SkillsSection } from "./components/sections/SkillsSection";
+import { ProjectsSection } from "./components/sections/ProjectsSection";
+import { AchievementsSection } from "./components/sections/AchievementsSection";
+import { LeadershipSection } from "./components/sections/LeadershipSection";
+import { ContactSection } from "./components/sections/ContactSection";
+import { heroSequence } from "./sequences/hero";
+
+const CommandPalette = lazy(() =>
+  import("./components/nav/CommandPalette").then((m) => ({ default: m.CommandPalette }))
+);
+
+function PortfolioShell() {
+  const { controller } = useAgent();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const handleReplayHero = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    controller.cancel();
+    controller.resetSection("hero");
+    window.setTimeout(() => {
+      void controller.runSequence(heroSequence, true);
+    }, 180);
+  }, [controller]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return (
+    <div className="relative min-h-screen bg-[#0a0a0c] bg-grid-pattern">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-noise-overlay" />
+
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
+      <FloatingNav onOpenPalette={() => setPaletteOpen(true)} />
+      <CursorLayer />
+
+      <main id="main-content" className="relative z-10">
+        <HeroSection onReplay={handleReplayHero} />
+        <AboutSection />
+        <EducationSection />
+        <SkillsSection />
+        <ProjectsSection />
+        <AchievementsSection />
+        <LeadershipSection />
+        <ContactSection />
+      </main>
+
+      <AgentActivityLog />
+
+      <Suspense fallback={null}>
+        {paletteOpen ? (
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onReplayHero={handleReplayHero}
+          />
+        ) : null}
+      </Suspense>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AgentProvider>
+      <PortfolioShell />
+    </AgentProvider>
+  );
+}
+
+
+===== FILE: src\components\diagrams\PipelineDiagram.tsx =====
+import { useState } from "react";
+import type { PipelineNode } from "../../data/projects";
+
+interface PipelineDiagramProps {
+  id: string;
+  nodes: PipelineNode[];
+  accent: string;
+  isInView: boolean;
+  showRouteGraph?: boolean;
+}
+
+export function PipelineDiagram({
+  id,
+  nodes,
+  accent,
+  isInView,
+  showRouteGraph = false,
+}: PipelineDiagramProps) {
+  const [selectedId, setSelectedId] = useState<string>(nodes[0]?.id ?? "");
+  const activeNode = nodes.find((n) => n.id === selectedId) ?? nodes[0];
+
+  return (
+    <div id={id} className="border border-white/10 bg-[#0d0d11] p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          Interactive Pipeline Diagram
+        </span>
+        <span className="font-mono text-[10px] text-zinc-500">
+          Click or focus a node
+        </span>
+      </div>
+
+      {/* Horizontal scrollable pipeline on small screens */}
+      <div className="overflow-x-auto pb-2">
+        <div className="flex min-w-[600px] items-center">
+          {nodes.map((node, idx) => {
+            const isSelected = node.id === activeNode?.id;
+            return (
+              <div key={node.id} className="flex flex-1 items-center">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(node.id)}
+                  onFocus={() => setSelectedId(node.id)}
+                  aria-pressed={isSelected}
+                  className={`group relative flex min-h-[68px] w-full flex-col justify-between border px-2.5 py-2 text-left transition-colors ${
+                    isSelected
+                      ? "bg-[#15151c] text-white"
+                      : "border-white/10 bg-[#111115] text-zinc-300 hover:border-white/25 hover:text-white"
+                  }`}
+                  style={isSelected ? { borderColor: accent } : undefined}
+                >
+                  <span
+                    className="font-mono text-[9px] tracking-wider"
+                    style={{ color: isSelected ? accent : "#71717a" }}
+                  >
+                    {node.shortLabel}
+                  </span>
+                  <span className="text-[11px] font-medium leading-tight">
+                    {node.label}
+                  </span>
+                </button>
+
+                {idx < nodes.length - 1 ? (
+                  <svg
+                    width="24"
+                    height="12"
+                    viewBox="0 0 24 12"
+                    fill="none"
+                    aria-hidden="true"
+                    className="shrink-0"
+                  >
+                    <line
+                      x1="0"
+                      y1="6"
+                      x2="24"
+                      y2="6"
+                      stroke="rgba(255,255,255,0.16)"
+                      strokeWidth="1"
+                    />
+                    {isInView ? (
+                      <line
+                        x1="0"
+                        y1="6"
+                        x2="24"
+                        y2="6"
+                        stroke={accent}
+                        strokeWidth="1.5"
+                        strokeDasharray="4 20"
+                        className="animate-packet"
+                      />
+                    ) : null}
+                    <path d="M19 3L23 6L19 9" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
+                  </svg>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Selected node detail */}
+      {activeNode ? (
+        <div className="mt-3 border-t border-white/[0.08] pt-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-medium" style={{ color: accent }}>
+                {activeNode.shortLabel} // {activeNode.label}
+              </span>
+              {activeNode.tech ? (
+                <span className="border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-zinc-300">
+                  {activeNode.tech}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{activeNode.detail}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Conceptual route graph illustration for RouteWise */}
+      {showRouteGraph ? (
+        <div className="mt-4 border-t border-white/[0.08] pt-3">
+          <div className="mb-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-zinc-500">
+            <span>Conceptual Route Graph (Transfer Validation)</span>
+            <span>Illustrative only — not live data</span>
+          </div>
+          <svg
+            viewBox="0 0 420 90"
+            className="h-20 w-full"
+            role="img"
+            aria-label="Illustrative route graph showing origin, intermediate hubs, and destination with one highlighted optimal path"
+          >
+            {/* Alternate edges */}
+            <path d="M 35 45 Q 120 12 210 22" stroke="rgba(255,255,255,0.14)" strokeWidth="1" fill="none" strokeDasharray="3 3" />
+            <path d="M 210 22 Q 300 28 385 45" stroke="rgba(255,255,255,0.14)" strokeWidth="1" fill="none" strokeDasharray="3 3" />
+            <path d="M 35 45 Q 140 82 280 72" stroke="rgba(255,255,255,0.14)" strokeWidth="1" fill="none" strokeDasharray="3 3" />
+            <path d="M 280 72 L 385 45" stroke="rgba(255,255,255,0.14)" strokeWidth="1" fill="none" strokeDasharray="3 3" />
+
+            {/* Highlighted best path */}
+            <path
+              d="M 35 45 L 145 45 L 265 45 L 385 45"
+              stroke={accent}
+              strokeWidth="2"
+              fill="none"
+            />
+
+            {/* Nodes */}
+            <circle cx="35" cy="45" r="5" fill="#f4f4f5" />
+            <circle cx="145" cy="45" r="4" fill={accent} />
+            <circle cx="265" cy="45" r="4" fill={accent} />
+            <circle cx="385" cy="45" r="5" fill="#f4f4f5" />
+            <circle cx="210" cy="22" r="3" fill="#52525b" />
+            <circle cx="280" cy="72" r="3" fill="#52525b" />
+
+            {/* Labels */}
+            <text x="35" y="64" textAnchor="middle" fill="#a1a1aa" fontSize="9" fontFamily="JetBrains Mono, monospace">SRC</text>
+            <text x="145" y="34" textAnchor="middle" fill={accent} fontSize="8" fontFamily="JetBrains Mono, monospace">HUB A (valid)</text>
+            <text x="265" y="34" textAnchor="middle" fill={accent} fontSize="8" fontFamily="JetBrains Mono, monospace">HUB B (valid)</text>
+            <text x="385" y="64" textAnchor="middle" fill="#a1a1aa" fontSize="9" fontFamily="JetBrains Mono, monospace">DST</text>
+          </svg>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+
+===== FILE: src\components\log\AgentActivityLog.tsx =====
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Terminal } from "lucide-react";
+import { AGENTS } from "../../agents/agents.config";
+import { useAgent } from "../../agents/AgentContext";
+
+export function AgentActivityLog() {
+  const { logs, activeSection, activeCount } = useAgent();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <aside
+      aria-label="Agent activity log"
+      className="fixed bottom-4 right-4 z-40 hidden w-72 border border-white/12 bg-[#0e0e12]/90 backdrop-blur-md md:block"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between px-3 py-2 font-mono text-[11px] text-zinc-300 transition-colors hover:text-white"
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-2">
+          <Terminal className="h-3.5 w-3.5 text-[#3b82f6]" aria-hidden="true" />
+          <span className="uppercase tracking-wider">{activeSection}</span>
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="flex items-center gap-1 text-[10px] text-zinc-400">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                activeCount > 0 ? "bg-[#22c55e] animate-pulse" : "bg-zinc-500"
+              }`}
+              aria-hidden="true"
+            />
+            {activeCount > 0 ? `${activeCount} active` : "agents: 5 idle"}
+          </span>
+          {open ? (
+            <ChevronDown className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+          ) : (
+            <ChevronUp className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+          )}
+        </span>
+      </button>
+
+      {open ? (
+        <div className="max-h-44 overflow-y-auto border-t border-white/10 p-2 font-mono text-[10px] leading-relaxed">
+          {logs.length === 0 ? (
+            <div className="text-zinc-500">Waiting for workspace events...</div>
+          ) : (
+            logs.slice(-8).map((entry) => {
+              const cfg = AGENTS[entry.agent];
+              return (
+                <div key={entry.id} className="flex gap-1.5 py-0.5">
+                  <span className="shrink-0 text-zinc-600">{entry.timestamp}</span>
+                  <span className="shrink-0 font-medium" style={{ color: cfg.color }}>
+                    [{cfg.name}]
+                  </span>
+                  <span className="truncate text-zinc-300">{entry.message}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : null}
+    </aside>
+  );
+}
+
+
+===== FILE: src\components\nav\CommandPalette.tsx =====
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, Copy, RotateCcw, Search, X } from "lucide-react";
+import { links } from "../../data/links";
+
+interface CommandItem {
+  id: string;
+  label: string;
+  group: string;
+  hint?: string;
+  action: () => void;
+}
+
+interface CommandPaletteProps {
+  open: boolean;
+  onClose: () => void;
+  onReplayHero: () => void;
+}
+
+export function CommandPalette({ open, onClose, onReplayHero }: CommandPaletteProps) {
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const items = useMemo<CommandItem[]>(() => {
+    const jump = (id: string) => {
+      onClose();
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    };
+    const copyEmail = async () => {
+      try {
+        await navigator.clipboard.writeText(links.email);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = links.email;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      window.setTimeout(() => {
+        setCopied(false);
+        onClose();
+      }, 700);
+    };
+
+    return [
+      { id: "hero", label: "Hero", group: "Navigate", hint: "#hero", action: () => jump("hero") },
+      { id: "about", label: "About", group: "Navigate", hint: "#about", action: () => jump("about") },
+      { id: "education", label: "Education", group: "Navigate", hint: "#education", action: () => jump("education") },
+      { id: "skills", label: "Technical Skills", group: "Navigate", hint: "#skills", action: () => jump("skills") },
+      { id: "projects", label: "Projects", group: "Navigate", hint: "#projects", action: () => jump("projects") },
+      { id: "achievements", label: "Competitive Programming", group: "Navigate", hint: "#achievements", action: () => jump("achievements") },
+      { id: "leadership", label: "Leadership & Sports", group: "Navigate", hint: "#leadership", action: () => jump("leadership") },
+      { id: "contact", label: "Contact", group: "Navigate", hint: "#contact", action: () => jump("contact") },
+      {
+        id: "copy-email",
+        label: copied ? "Email copied!" : `Copy email (${links.email})`,
+        group: "Actions",
+        hint: "Clipboard",
+        action: () => void copyEmail(),
+      },
+      {
+        id: "replay-hero",
+        label: "Replay hero agent build",
+        group: "Actions",
+        hint: "Animation",
+        action: () => {
+          onClose();
+          onReplayHero();
+        },
+      },
+    ];
+  }, [copied, onClose, onReplayHero]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)
+    );
+  }, [items, query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      setActiveIndex(0);
+      window.setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % Math.max(1, filtered.length));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        filtered[activeIndex]?.action();
+      } else if (e.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'input, button, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, filtered, activeIndex, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-24 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="w-full max-w-lg border border-white/15 bg-[#111115] shadow-2xl"
+      >
+        <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
+          <Search className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            placeholder="Jump to section or run an action..."
+            className="w-full bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+            aria-label="Search commands"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-zinc-400 hover:text-zinc-100"
+            aria-label="Close command palette"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <ul className="max-h-72 overflow-y-auto py-1.5" role="listbox">
+          {filtered.length === 0 ? (
+            <li className="px-4 py-6 text-center text-xs text-zinc-500 font-mono">
+              No matching commands
+            </li>
+          ) : (
+            filtered.map((item, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <li key={item.id} role="option" aria-selected={isSelected}>
+                  <button
+                    type="button"
+                    onClick={item.action}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors ${
+                      isSelected ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      {item.id === "copy-email" ? (
+                        copied ? (
+                          <Check className="h-3.5 w-3.5 text-[#22c55e]" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                        )
+                      ) : item.id === "replay-hero" ? (
+                        <RotateCcw className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                      ) : (
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+                      )}
+                      <span>{item.label}</span>
+                    </span>
+                    {item.hint ? (
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                        {item.hint}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+
+        <div className="flex items-center justify-between border-t border-white/10 px-3 py-1.5 font-mono text-[10px] text-zinc-500">
+          <span>↑↓ navigate · enter select</span>
+          <span>esc close</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+===== FILE: src\components\nav\FloatingNav.tsx =====
+import { useEffect, useState } from "react";
+import { Command } from "lucide-react";
+import { useAgent } from "../../agents/AgentContext";
+
+const NAV_ITEMS = [
+  { id: "about", label: "About" },
+  { id: "education", label: "Education" },
+  { id: "skills", label: "Skills" },
+  { id: "projects", label: "Projects" },
+  { id: "achievements", label: "CP" },
+  { id: "contact", label: "Contact" },
+];
+
+interface FloatingNavProps {
+  onOpenPalette: () => void;
+}
+
+export function FloatingNav({ onOpenPalette }: FloatingNavProps) {
+  const { activeSection } = useAgent();
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollTop = doc.scrollTop || document.body.scrollTop;
+      const scrollHeight = doc.scrollHeight - doc.clientHeight;
+      setProgress(scrollHeight > 0 ? Math.min(1, Math.max(0, scrollTop / scrollHeight)) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <>
+      {/* Scroll progress indicator */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-white/[0.04]"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-[#3b82f6] via-[#8b5cf6] to-[#22c55e] transition-transform duration-100 origin-left will-change-transform"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </div>
+
+      {/* Floating compact navigation pill */}
+      <header className="fixed top-4 left-1/2 z-40 -translate-x-1/2">
+        <nav
+          aria-label="Primary navigation"
+          className="flex items-center gap-1 border border-white/12 bg-[#0e0e12]/85 px-2 py-1.5 backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
+        >
+          <a
+            href="#hero"
+            className="px-2 py-1 font-mono text-xs font-medium tracking-tight text-zinc-100 hover:text-white"
+            aria-label="Back to top"
+          >
+            HK<span className="text-[#3b82f6]">.</span>
+          </a>
+
+          <span className="mx-1 h-4 w-px bg-white/10 hidden sm:block" aria-hidden="true" />
+
+          <div className="hidden items-center gap-0.5 sm:flex">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className={`px-2.5 py-1 text-xs transition-colors ${
+                    isActive
+                      ? "bg-white/10 text-white"
+                      : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </div>
+
+          <span className="mx-1 h-4 w-px bg-white/10" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            className="inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+            aria-label="Open command palette"
+          >
+            <Command className="h-3 w-3" aria-hidden="true" />
+            <span className="hidden sm:inline">K</span>
+          </button>
+        </nav>
+      </header>
+    </>
+  );
+}
+
+
+===== FILE: src\components\sections\AboutSection.tsx =====
+import { profile } from "../../data/profile";
+import { aboutSequence } from "../../sequences/about";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+export function AboutSection() {
+  const { ref } = useSectionObserver(aboutSequence, 0.25);
+
+  return (
+    <section
+      ref={ref}
+      id="about"
+      aria-labelledby="about-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="about-heading">
+        <SectionHeader
+          index="01"
+          label="About"
+          title="Engineering Profile"
+          agent="researcher"
+        />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-12">
+        {/* README.md pane */}
+        <div
+          id="about-panel"
+          className="md:col-span-7 border border-white/10 bg-[#0e0e12]"
+        >
+          <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#131318] px-4 py-2 font-mono text-[11px] text-zinc-400">
+            <span>README.md</span>
+            <span className="text-zinc-500">UTF-8 · Markdown</span>
+          </div>
+          <div className="space-y-3 p-5 font-mono text-xs leading-relaxed text-zinc-300 sm:text-[13px]">
+            {profile.about.readmeLines.map((line, i) => {
+              if (line.kind === "blank") return <div key={i} className="h-2" />;
+              if (line.kind === "heading") {
+                return (
+                  <p key={i} className="text-sm font-semibold text-white">
+                    {line.text}
+                  </p>
+                );
+              }
+              if ("highlight" in line && line.highlight) {
+                const [before, after] = line.text.split(line.highlight);
+                return (
+                  <p key={i}>
+                    <span className="mr-2 text-zinc-600 select-none">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    {before}
+                    <mark className="bg-[#06b6d4]/15 px-1 text-[#67e8f9]">
+                      {line.highlight}
+                    </mark>
+                    {after}
+                  </p>
+                );
+              }
+              return null;
+            })}
+          </div>
+        </div>
+
+        {/* Structured profile facts */}
+        <div
+          id="about-highlights"
+          className="md:col-span-5 flex flex-col justify-between gap-3 border border-white/10 bg-[#0e0e12] p-5"
+        >
+          <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+            profile.json // Key Facts
+          </div>
+          <dl className="space-y-4">
+            {profile.about.highlights.map((item) => (
+              <div key={item.key} className="border-l border-white/15 pl-3">
+                <dt className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                  {item.label}
+                </dt>
+                <dd className="mt-0.5 text-sm text-zinc-200">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\AchievementsSection.tsx =====
+import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { achievements } from "../../data/achievements";
+import { achievementsSequence } from "../../sequences/achievements";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { useAgent } from "../../agents/AgentContext";
+import { SectionHeader } from "../ui/SectionHeader";
+
+function AnimatedCounter({
+  target,
+  active,
+  reducedMotion,
+}: {
+  target: number;
+  active: boolean;
+  reducedMotion: boolean;
+}) {
+  const [value, setValue] = useState(reducedMotion ? target : 0);
+
+  useEffect(() => {
+    if (reducedMotion || !active) {
+      if (reducedMotion) setValue(target);
+      return;
+    }
+
+    const duration = 900;
+    const start = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, reducedMotion, target]);
+
+  return <>{value}</>;
+}
+
+export function AchievementsSection() {
+  const { ref, hasEntered } = useSectionObserver(achievementsSequence, 0.2);
+  const { prefersReducedMotion } = useAgent();
+
+  return (
+    <section
+      ref={ref}
+      id="achievements"
+      aria-labelledby="achievements-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="achievements-heading">
+        <SectionHeader
+          index="05"
+          label="Competitive Programming & Achievements"
+          title="Ratings & Ranks"
+          agent="reviewer"
+        />
+      </div>
+
+      <div id="achievements-grid" className="grid gap-4 sm:grid-cols-2">
+        {achievements.map((item) => {
+          const markerPercent = item.scale
+            ? Math.max(
+                4,
+                Math.min(
+                  96,
+                  ((item.scale.value - item.scale.min) /
+                    (item.scale.max - item.scale.min)) *
+                    100
+                )
+              )
+            : 0;
+
+          return (
+            <div
+              key={item.id}
+              id={`ach-${item.id}`}
+              className="flex flex-col justify-between border border-white/10 bg-[#0e0e12] p-5 transition-colors hover:border-white/25"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-zinc-100">
+                    {item.platform}
+                  </span>
+                  <span
+                    className="border px-2 py-0.5 font-mono text-[10px] tracking-wider"
+                    style={{
+                      borderColor: `${item.accent}55`,
+                      backgroundColor: `${item.accent}14`,
+                      color: item.accent,
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                </div>
+
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="font-mono text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                    {item.id === "nimcet" ? "AIR " : ""}
+                    <AnimatedCounter
+                      target={item.primaryValue}
+                      active={hasEntered}
+                      reducedMotion={prefersReducedMotion}
+                    />
+                  </span>
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                    {item.primaryLabel}
+                  </span>
+                </div>
+
+                <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                  {item.secondary}
+                </p>
+
+                {/* Static honest rating scale */}
+                {item.scale ? (
+                  <div className="mt-4">
+                    <div className="mb-1 flex justify-between font-mono text-[9px] text-zinc-500">
+                      <span>{item.scale.min}</span>
+                      <span>{item.scale.label}</span>
+                      <span>{item.scale.max}</span>
+                    </div>
+                    <div className="relative h-1.5 w-full bg-white/[0.08]">
+                      <div
+                        className="h-full transition-all duration-700"
+                        style={{
+                          width: `${hasEntered ? markerPercent : 0}%`,
+                          backgroundColor: item.accent,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Static percentile bar for LeetCode */}
+                {item.percentileBar ? (
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between font-mono text-[9px] text-zinc-500">
+                      <span>{item.percentileBar.label}</span>
+                      <span style={{ color: item.accent }}>
+                        {item.percentileBar.topPercent}%
+                      </span>
+                    </div>
+                    <div className="h-1 w-full bg-white/[0.08]">
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${100 - item.percentileBar.topPercent}%`,
+                          backgroundColor: `${item.accent}88`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {item.href ? (
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex w-fit items-center gap-1 font-mono text-xs text-zinc-300 transition-colors hover:text-white"
+                >
+                  <span>View {item.platform} profile</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\ContactSection.tsx =====
+import { useState } from "react";
+import { Check, Code2, Copy, Github, Linkedin, Mail } from "lucide-react";
+import { links } from "../../data/links";
+import { profile } from "../../data/profile";
+import { AGENT_LIST } from "../../agents/agents.config";
+import { contactSequence } from "../../sequences/contact";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+export function ContactSection() {
+  const { ref } = useSectionObserver(contactSequence, 0.25);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(links.email);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = links.email;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <section
+      ref={ref}
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="mx-auto max-w-5xl px-4 pt-20 pb-24 sm:px-6 lg:px-8"
+    >
+      <div id="contact-heading">
+        <SectionHeader
+          index="07"
+          label="Contact"
+          title="Let's Connect"
+          agent="reviewer"
+        />
+      </div>
+
+      <div
+        id="contact-card"
+        className="border border-white/12 bg-[#0e0e12] p-6 sm:p-8 md:p-10"
+      >
+        <p className="max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+          Open to software engineering, AI/backend development, and technical collaboration opportunities. Reach out directly via email or connect on the platforms below.
+        </p>
+
+        <div id="contact-links" className="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href={`mailto:${links.email}`}
+            className="inline-flex items-center gap-2 border border-[#3b82f6] bg-[#3b82f6]/15 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#3b82f6]/25"
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            <span>{links.email}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:text-white"
+            aria-live="polite"
+          >
+            {copied ? (
+              <>
+                <Check className="h-4 w-4 text-[#22c55e]" aria-hidden="true" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                <span>Copy email</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-6">
+          <a
+            href={links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3.5 py-2 font-mono text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+          >
+            <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>LinkedIn</span>
+          </a>
+          <a
+            href={links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3.5 py-2 font-mono text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+          >
+            <Github className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>GitHub</span>
+          </a>
+          <a
+            href={links.leetcode}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3.5 py-2 font-mono text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+          >
+            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>LeetCode</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Finale agent sign-off & closing signature */}
+      <footer className="mt-16 border-t border-white/[0.08] pt-10 text-center">
+        <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
+          {AGENT_LIST.map((agent) => (
+            <span
+              key={agent.id}
+              className="inline-flex items-center gap-1.5 border border-white/10 bg-[#111115] px-2 py-0.5 font-mono text-[10px] text-zinc-400"
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: agent.color }}
+                aria-hidden="true"
+              />
+              <span>{agent.name}</span>
+              <span className="text-zinc-600">✓</span>
+            </span>
+          ))}
+        </div>
+
+        <p
+          id="closing-signature"
+          className="text-2xl font-semibold tracking-tight text-white sm:text-4xl md:text-5xl"
+        >
+          {profile.closingLine}
+        </p>
+
+        <p className="mt-6 font-mono text-xs text-zinc-500">
+          {profile.name} · {profile.location}
+        </p>
+      </footer>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\EducationSection.tsx =====
+import { GraduationCap, MapPin } from "lucide-react";
+import { profile } from "../../data/profile";
+import { educationSequence } from "../../sequences/education";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+export function EducationSection() {
+  const { ref, hasEntered } = useSectionObserver(educationSequence, 0.25);
+
+  return (
+    <section
+      ref={ref}
+      id="education"
+      aria-labelledby="education-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="education-heading">
+        <SectionHeader
+          index="02"
+          label="Education"
+          title="Academic Foundation"
+          agent="architect"
+        />
+      </div>
+
+      <div id="education-timeline" className="relative pl-8 sm:pl-10">
+        {/* Progressive vertical SVG stroke line */}
+        <svg
+          aria-hidden="true"
+          className="absolute top-2 bottom-2 left-2.5 w-2 sm:left-3"
+          preserveAspectRatio="none"
+          viewBox="0 0 8 200"
+        >
+          <line
+            x1="4"
+            y1="0"
+            x2="4"
+            y2="200"
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth="1.5"
+          />
+          <line
+            x1="4"
+            y1="0"
+            x2="4"
+            y2="200"
+            stroke="#3b82f6"
+            strokeWidth="1.5"
+            strokeDasharray="200"
+            strokeDashoffset={hasEntered ? "0" : "200"}
+            className="transition-[stroke-dashoffset] duration-1000 ease-out"
+          />
+        </svg>
+
+        <ol className="space-y-6">
+          {profile.education.map((edu) => (
+            <li
+              key={edu.id}
+              id={`edu-${edu.id}`}
+              className="relative border border-white/10 bg-[#0e0e12] p-5 sm:p-6 transition-colors hover:border-white/20"
+            >
+              {/* Timeline node */}
+              <span
+                aria-hidden="true"
+                className="absolute -left-[27px] top-7 h-3 w-3 border border-[#3b82f6] bg-[#0a0a0c] sm:-left-[33px]"
+              />
+
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 font-mono text-xs text-[#3b82f6]">
+                    <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{edu.period}</span>
+                  </div>
+                  <h3 className="mt-1.5 text-lg font-semibold text-zinc-100 sm:text-xl">
+                    {edu.institution}
+                  </h3>
+                  <p className="mt-0.5 text-sm text-zinc-300">{edu.degree}</p>
+                </div>
+
+                <div className="border border-white/12 bg-[#14141a] px-3 py-1.5 text-right font-mono">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500">
+                    {edu.scoreLabel}
+                  </div>
+                  <div className="text-base font-semibold text-white">
+                    {edu.scoreValue}
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-3 flex items-center gap-1.5 font-mono text-xs text-zinc-500">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                <span>{edu.location}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\HeroSection.tsx =====
+import { useEffect } from "react";
+import { ArrowDown, Code2, Github, Linkedin, MapPin, RotateCcw } from "lucide-react";
+import { motion } from "framer-motion";
+import { links } from "../../data/links";
+import { profile } from "../../data/profile";
+import { useAgent } from "../../agents/AgentContext";
+import { heroSequence } from "../../sequences/hero";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+
+interface HeroSectionProps {
+  onReplay: () => void;
+}
+
+export function HeroSection({ onReplay }: HeroSectionProps) {
+  const { ref } = useSectionObserver(heroSequence, 0.25);
+  const { prefersReducedMotion } = useAgent();
+
+  useEffect(() => {
+    // Trigger initial hero sequence on mount
+  }, []);
+
+  return (
+    <section
+      ref={ref}
+      id="hero"
+      aria-label="Introduction"
+      className="relative flex min-h-[92vh] items-center justify-center px-4 pt-24 pb-16 sm:px-6 lg:px-8"
+    >
+      <div
+        id="hero-frame"
+        className="relative mx-auto w-full max-w-5xl border border-white/[0.08] bg-[#0c0c10]/70 p-6 sm:p-10 md:p-14 backdrop-blur-[2px]"
+      >
+        {/* Corner CAD ticks */}
+        <span aria-hidden="true" className="absolute -top-px -left-px h-3 w-3 border-t border-l border-[#3b82f6]" />
+        <span aria-hidden="true" className="absolute -top-px -right-px h-3 w-3 border-t border-r border-[#8b5cf6]" />
+        <span aria-hidden="true" className="absolute -bottom-px -left-px h-3 w-3 border-b border-l border-[#22c55e]" />
+        <span aria-hidden="true" className="absolute -bottom-px -right-px h-3 w-3 border-b border-r border-[#f97316]" />
+
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <div
+            id="hero-badge"
+            className="inline-flex items-center gap-2 border border-white/10 bg-[#111115] px-2.5 py-1 font-mono text-[11px] text-zinc-300"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
+            <span>workspace: harsh-khandelwal</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onReplay}
+            className="inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-100"
+            aria-label="Replay hero agent build animation"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <span>Replay</span>
+          </button>
+        </div>
+
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <p className="mb-3 flex items-center gap-1.5 font-mono text-xs text-zinc-400">
+            <MapPin className="h-3.5 w-3.5 text-[#06b6d4]" aria-hidden="true" />
+            <span>{profile.location}</span>
+          </p>
+
+          <h1
+            id="hero-name"
+            className="text-4xl font-semibold tracking-tight text-white sm:text-6xl md:text-7xl lg:text-[4.75rem] lg:leading-[1.05]"
+          >
+            {profile.name}
+          </h1>
+
+          <div id="hero-tagline" className="mt-5 space-y-3">
+            <p className="font-mono text-xs tracking-wide text-[#06b6d4] sm:text-sm">
+              {profile.titleLine}
+            </p>
+            <p className="max-w-2xl text-lg font-medium leading-snug text-zinc-200 sm:text-xl">
+              &ldquo;{profile.tagline}&rdquo;
+            </p>
+            <p className="max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+              {profile.heroIntro}
+            </p>
+          </div>
+        </motion.div>
+
+        <div
+          id="hero-actions"
+          className="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="#projects"
+              className="inline-flex items-center gap-2 border border-[#3b82f6] bg-[#3b82f6]/15 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#3b82f6]/25"
+            >
+              <span>View Projects</span>
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href="#contact"
+              className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:text-white"
+            >
+              <span>Contact Me</span>
+            </a>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={links.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              className="inline-flex h-10 w-10 items-center justify-center border border-white/12 bg-white/[0.02] text-zinc-300 transition-colors hover:border-white/30 hover:text-white"
+            >
+              <Github className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href={links.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
+              className="inline-flex h-10 w-10 items-center justify-center border border-white/12 bg-white/[0.02] text-zinc-300 transition-colors hover:border-white/30 hover:text-white"
+            >
+              <Linkedin className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href={links.leetcode}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LeetCode profile"
+              className="inline-flex h-10 w-10 items-center justify-center border border-white/12 bg-white/[0.02] text-zinc-300 transition-colors hover:border-white/30 hover:text-white"
+            >
+              <Code2 className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\LeadershipSection.tsx =====
+import { profile } from "../../data/profile";
+import { leadershipSequence } from "../../sequences/leadership";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+export function LeadershipSection() {
+  const { ref } = useSectionObserver(leadershipSequence, 0.25);
+
+  return (
+    <section
+      ref={ref}
+      id="leadership"
+      aria-labelledby="leadership-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="leadership-heading">
+        <SectionHeader
+          index="06"
+          label="Leadership & Extracurricular"
+          title="Beyond the Codebase"
+          agent="researcher"
+        />
+      </div>
+
+      <div id="leadership-board" className="grid gap-4 md:grid-cols-2">
+        {profile.leadership.map((entry) => (
+          <article
+            key={entry.id}
+            id={`lead-${entry.id}`}
+            className="border border-white/10 bg-[#0e0e12] p-5 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="border border-white/12 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] tracking-wider text-zinc-300">
+                {entry.tag}
+              </span>
+            </div>
+            <h3 className="mt-3 text-lg font-semibold text-zinc-100">
+              {entry.role}
+            </h3>
+            <p className="mt-0.5 font-mono text-xs text-[#06b6d4]">
+              {entry.organization}
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-zinc-300">
+              {entry.highlights.map((h, i) => (
+                <li key={i} className="flex gap-2.5">
+                  <span className="mt-2 h-1 w-1 shrink-0 bg-zinc-500" aria-hidden="true" />
+                  <span>{h}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\ProjectsSection.tsx =====
+import { lazy, Suspense } from "react";
+import { ExternalLink, Github } from "lucide-react";
+import { projects } from "../../data/projects";
+import { projectsSequence } from "../../sequences/projects";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+const PipelineDiagram = lazy(() =>
+  import("../diagrams/PipelineDiagram").then((m) => ({ default: m.PipelineDiagram }))
+);
+
+export function ProjectsSection() {
+  const { ref, isInView } = useSectionObserver(projectsSequence, 0.12);
+
+  return (
+    <section
+      ref={ref}
+      id="projects"
+      aria-labelledby="projects-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="projects-heading">
+        <SectionHeader
+          index="04"
+          label="Projects"
+          title="Featured Engineering Systems"
+          agent="backend"
+          description="Two full-stack AI and routing systems built end to end. Interact with each pipeline diagram to inspect how data flows through the architecture."
+        />
+      </div>
+
+      <div className="space-y-12">
+        {projects.map((project) => (
+          <article
+            key={project.id}
+            id={`project-${project.id}`}
+            className="border border-white/12 bg-[#0e0e12] p-5 sm:p-7 md:p-8"
+          >
+            {/* Header row */}
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className="font-mono text-xs font-medium"
+                    style={{ color: project.accent }}
+                  >
+                    {project.index}
+                  </span>
+                  <h3 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                    {project.title}
+                  </h3>
+                  {project.status ? (
+                    <span className="border border-[#f97316]/40 bg-[#f97316]/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#fdba74]">
+                      {project.status}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-300">
+                  {project.tagline}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {project.repoUrl ? (
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={project.repoLabel}
+                    className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-100 transition-colors hover:border-white/35 hover:bg-white/[0.08]"
+                  >
+                    <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>GitHub</span>
+                  </a>
+                ) : null}
+                {project.liveUrl ? (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${project.title} live demo`}
+                    className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-100 transition-colors hover:border-white/35 hover:bg-white/[0.08]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Live demo</span>
+                  </a>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Stack chips */}
+            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${project.title} technology stack`}>
+              {project.stack.map((tech) => (
+                <li
+                  key={tech}
+                  className="border border-white/10 bg-[#14141a] px-2.5 py-0.5 font-mono text-[11px] text-zinc-300"
+                >
+                  {tech}
+                </li>
+              ))}
+            </ul>
+
+            {/* Technical highlights */}
+            <ul className="mt-5 space-y-2 text-sm leading-relaxed text-zinc-300">
+              {project.highlights.map((item, idx) => (
+                <li key={idx} className="flex gap-2.5">
+                  <span
+                    className="mt-2 h-1.5 w-1.5 shrink-0"
+                    style={{ backgroundColor: project.accent }}
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Interactive SVG Pipeline Diagram */}
+            <div className="mt-6">
+              <Suspense
+                fallback={
+                  <div className="h-36 border border-white/10 bg-[#0d0d11] p-4 font-mono text-xs text-zinc-500">
+                    Loading pipeline diagram...
+                  </div>
+                }
+              >
+                <PipelineDiagram
+                  id={`pipeline-${project.id}`}
+                  nodes={project.pipeline}
+                  accent={project.accent}
+                  isInView={isInView}
+                  showRouteGraph={project.id === "routewise"}
+                />
+              </Suspense>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+
+===== FILE: src\components\sections\SkillsSection.tsx =====
+import { useState } from "react";
+import { LayoutGrid, List } from "lucide-react";
+import { skillCategories } from "../../data/skills";
+import { skillsSequence } from "../../sequences/skills";
+import { useSectionObserver } from "../../hooks/useSectionObserver";
+import { SectionHeader } from "../ui/SectionHeader";
+
+export function SkillsSection() {
+  const { ref } = useSectionObserver(skillsSequence, 0.2);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"ecosystem" | "list">("ecosystem");
+
+  const activeCategory = skillCategories.find((c) => c.id === activeId) ?? null;
+
+  return (
+    <section
+      ref={ref}
+      id="skills"
+      aria-labelledby="skills-heading"
+      className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+    >
+      <div id="skills-heading" className="relative">
+        <SectionHeader
+          index="03"
+          label="Technical Skills"
+          title="Technical Ecosystem"
+          agent="backend"
+          description="Hover or focus a category to highlight connected domains. No arbitrary percentages or progress bars."
+        />
+      </div>
+
+      <div className="mb-6 flex items-center justify-between gap-2">
+        <div className="font-mono text-[11px] text-zinc-400">
+          {activeCategory ? (
+            <span>
+              Highlighting <strong className="text-white">{activeCategory.label}</strong>{" "}
+              ↔{" "}
+              {activeCategory.related
+                .map((r) => skillCategories.find((c) => c.id === r)?.label)
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          ) : (
+            <span>6 interconnected skill domains</span>
+          )}
+        </div>
+
+        <div className="inline-flex border border-white/10 bg-[#111115]">
+          <button
+            type="button"
+            onClick={() => setViewMode("ecosystem")}
+            aria-pressed={viewMode === "ecosystem"}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              viewMode === "ecosystem"
+                ? "bg-white/10 text-white"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <LayoutGrid className="h-3 w-3" aria-hidden="true" />
+            <span>Grid</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            aria-pressed={viewMode === "list"}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              viewMode === "list"
+                ? "bg-white/10 text-white"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <List className="h-3 w-3" aria-hidden="true" />
+            <span>List</span>
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "ecosystem" ? (
+        <div
+          id="skills-grid"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          onMouseLeave={() => setActiveId(null)}
+        >
+          {skillCategories.map((cat) => {
+            const isSelected = activeId === cat.id;
+            const isRelated = activeCategory
+              ? activeCategory.related.includes(cat.id)
+              : false;
+            const isDimmed = activeCategory !== null && !isSelected && !isRelated;
+
+            return (
+              <div
+                key={cat.id}
+                id={`skill-node-${cat.id}`}
+                tabIndex={0}
+                onMouseEnter={() => setActiveId(cat.id)}
+                onFocus={() => setActiveId(cat.id)}
+                onBlur={() => setActiveId(null)}
+                className={`border bg-[#0e0e12] p-4 transition-all duration-200 ${
+                  isDimmed ? "opacity-45" : "opacity-100"
+                }`}
+                style={{
+                  borderColor: isSelected
+                    ? cat.accent
+                    : isRelated
+                    ? "rgba(255,255,255,0.28)"
+                    : "rgba(255,255,255,0.09)",
+                }}
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="font-mono text-[10px] tracking-wider" style={{ color: cat.accent }}>
+                    {cat.shortLabel}
+                  </span>
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: cat.accent }}
+                    aria-hidden="true"
+                  />
+                </div>
+                <h3 className="mb-3 text-sm font-semibold text-zinc-100">{cat.label}</h3>
+                <ul className="flex flex-wrap gap-1.5">
+                  {cat.items.map((item) => (
+                    <li
+                      key={item}
+                      className="border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-zinc-300"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <dl id="skills-grid" className="divide-y divide-white/[0.08] border border-white/10 bg-[#0e0e12]">
+          {skillCategories.map((cat) => (
+            <div key={cat.id} className="grid gap-2 p-4 sm:grid-cols-12 sm:items-center">
+              <dt className="font-mono text-xs font-medium text-zinc-100 sm:col-span-3" style={{ color: cat.accent }}>
+                {cat.label}
+              </dt>
+              <dd className="text-xs leading-relaxed text-zinc-300 sm:col-span-9">
+                {cat.items.join(" · ")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+
+===== FILE: src\components\ui\SectionHeader.tsx =====
+import { AGENTS, type AgentId } from "../../agents/agents.config";
+
+interface SectionHeaderProps {
+  index: string;
+  label: string;
+  title: string;
+  agent: AgentId;
+  description?: string;
+}
+
+export function SectionHeader({ index, label, title, agent, description }: SectionHeaderProps) {
+  const agentCfg = AGENTS[agent];
+  return (
+    <div className="mb-10 flex flex-col gap-3 border-b border-white/[0.08] pb-6 md:mb-12">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 font-mono text-xs tracking-wider text-zinc-400">
+          <span className="text-zinc-500">{index}</span>
+          <span className="h-px w-5 bg-white/20" aria-hidden="true" />
+          <span className="uppercase">{label}</span>
+        </div>
+        <div className="inline-flex items-center gap-1.5 border border-white/10 bg-[#111115] px-2 py-0.5 font-mono text-[10px] tracking-wider text-zinc-300">
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: agentCfg.color }}
+            aria-hidden="true"
+          />
+          <span>{agentCfg.name}</span>
+        </div>
+      </div>
+      <h2 className="text-2xl font-semibold tracking-tight text-zinc-100 sm:text-3xl md:text-4xl">
+        {title}
+      </h2>
+      {description ? (
+        <p className="max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+          {description}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+
+===== FILE: src\data\achievements.ts =====
+import { links } from "./links";
+
+export interface AchievementItem {
+  id: string;
+  platform: string;
+  badge: string;
+  primaryMetric: string;
+  primaryValue: number;
+  primarySuffix?: string;
+  primaryLabel: string;
+  secondary: string;
+  accent: string;
+  href?: string;
+  scale?: {
+    min: number;
+    max: number;
+    value: number;
+    label: string;
+  };
+  percentileBar?: {
+    topPercent: number;
+    label: string;
+  };
+}
+
+export const achievements: AchievementItem[] = [
+  {
+    id: "leetcode",
+    platform: "LeetCode",
+    badge: "TOP 8.4%",
+    primaryMetric: "1797",
+    primaryValue: 1797,
+    primaryLabel: "Max Rating",
+    secondary: "700+ problems solved · Top 8.4% globally",
+    accent: "#f97316",
+    href: links.leetcode,
+    percentileBar: {
+      topPercent: 8.4,
+      label: "Top 8.4% of users globally",
+    },
+    scale: {
+      min: 1000,
+      max: 2400,
+      value: 1797,
+      label: "Rating tier scale (1000–2400)",
+    },
+  },
+  {
+    id: "codechef",
+    platform: "CodeChef",
+    badge: "2-STAR",
+    primaryMetric: "1437",
+    primaryValue: 1437,
+    primaryLabel: "Peak Rating",
+    secondary: "2-Star coder on CodeChef",
+    accent: "#22c55e",
+    scale: {
+      min: 1000,
+      max: 2000,
+      value: 1437,
+      label: "Rating tier scale (1000–2000)",
+    },
+  },
+  {
+    id: "codeforces",
+    platform: "Codeforces",
+    badge: "ACTIVE",
+    primaryMetric: "1037",
+    primaryValue: 1037,
+    primaryLabel: "Max Rating",
+    secondary: "Active contest participant",
+    accent: "#3b82f6",
+    scale: {
+      min: 800,
+      max: 1600,
+      value: 1037,
+      label: "Rating tier scale (800–1600)",
+    },
+  },
+  {
+    id: "nimcet",
+    platform: "NIMCET 2025",
+    badge: "AIR 537",
+    primaryMetric: "537",
+    primaryValue: 537,
+    primaryLabel: "All India Rank",
+    secondary: "Merit admission to NIT Raipur",
+    accent: "#8b5cf6",
+  },
+];
+
+
+===== FILE: src\data\links.ts =====
+export const links = {
+  email: "khandelwalharsh401@gmail.com",
+  github: "https://github.com/harsh007-github",
+  linkedin: "https://linkedin.com/in/harshkhandelwal18",
+  leetcode: "https://leetcode.com/u/HarshXP",
+  codeforces: "https://codeforces.com/profile/HarshMax19",
+  codechef: "https://www.codechef.com/users/harshmax19",
+  vidqueryRepo: "https://github.com/harsh007-github/VidQuery-RAG",
+  routewiseRepo: "https://github.com/harsh007-github/Routes-AI",
+  vidqueryLive: "",
+  routewiseLive: "",
+} as const;
+
+===== FILE: src\data\profile.ts =====
+export interface EducationEntry {
+  id: string;
+  institution: string;
+  degree: string;
+  period: string;
+  scoreLabel: string;
+  scoreValue: string;
+  location: string;
+}
+
+export interface LeadershipEntry {
+  id: string;
+  role: string;
+  organization: string;
+  tag: string;
+  highlights: string[];
+}
+
+export const profile = {
+  name: "Harsh Khandelwal",
+  titleLine: "Software Developer | AI & Backend Engineering | Competitive Programmer",
+  tagline: "Building intelligent systems, solving complex problems, and turning ideas into working software.",
+  location: "Jaipur, Rajasthan, India",
+  heroIntro:
+    "MCA student at NIT Raipur focused on AI-powered backend systems, retrieval pipelines, and full-stack software engineering. Active competitive programmer with strong fundamentals in data structures, algorithms, and core computer science.",
+  closingLine: "Exhaust all the possibilities.",
+  about: {
+    summary:
+      "MCA student at the National Institute of Technology, Raipur with strong computer science fundamentals and a focus on software engineering and AI-powered systems.",
+    highlights: [
+      {
+        key: "education",
+        label: "Current Program",
+        value: "MCA @ NIT Raipur (2025–2028, CPI: 9.0)",
+      },
+      {
+        key: "focus",
+        label: "Core Focus",
+        value: "AI & Backend Engineering, Retrieval Systems, Agentic Workflows",
+      },
+      {
+        key: "engineering",
+        label: "Full-Stack Experience",
+        value: "FastAPI, React, SQLite, MongoDB, REST APIs, Async Ingestion",
+      },
+      {
+        key: "problem_solving",
+        label: "Competitive Programming",
+        value: "LeetCode 1797 (Top 8.4%, 700+ solved) · CodeChef 2★ · Codeforces",
+      },
+    ],
+    readmeLines: [
+      { text: "# Harsh Khandelwal", kind: "heading" as const },
+      { text: "", kind: "blank" as const },
+      {
+        text: "MCA student at NIT Raipur with strong CS fundamentals and a deep interest in software engineering and AI-powered systems.",
+        kind: "text" as const,
+        highlight: "strong CS fundamentals",
+      },
+      {
+        text: "I build full-stack applications and practical backend workflows centered on retrieval systems (RAG) and stateful agentic orchestration.",
+        kind: "text" as const,
+        highlight: "retrieval systems (RAG) and stateful agentic orchestration",
+      },
+      {
+        text: "Outside of building systems, I sharpen problem-solving through competitive programming across LeetCode, CodeChef, and Codeforces.",
+        kind: "text" as const,
+        highlight: "competitive programming",
+      },
+    ],
+  },
+  education: [
+    {
+      id: "nit-raipur",
+      institution: "National Institute of Technology, Raipur",
+      degree: "Master of Computer Applications (MCA)",
+      period: "2025–2028",
+      scoreLabel: "CPI",
+      scoreValue: "9.0",
+      location: "Raipur, Chhattisgarh",
+    },
+    {
+      id: "jecrc",
+      institution: "JECRC University",
+      degree: "Bachelor of Computer Applications (BCA)",
+      period: "2022–2025",
+      scoreLabel: "CGPA",
+      scoreValue: "8.2",
+      location: "Jaipur, Rajasthan",
+    },
+  ] satisfies EducationEntry[],
+  leadership: [
+    {
+      id: "placement-coordinator",
+      role: "Placement Coordinator",
+      organization: "Training & Placement (T&P) Cell, NIT Raipur",
+      tag: "LEADERSHIP",
+      highlights: [
+        "Coordinated on-campus placement drives for the MCA batch.",
+        "Managed test and interview logistics end to end.",
+        "Assisted visiting recruiters throughout campus hiring processes.",
+      ],
+    },
+    {
+      id: "sports",
+      role: "Athletics & Sports",
+      organization: "Volleyball & Badminton",
+      tag: "EXTRACURRICULAR",
+      highlights: [
+        "Competed in district-level volleyball.",
+        "Active weekend badminton player.",
+      ],
+    },
+  ] satisfies LeadershipEntry[],
+} as const;
+
+
+===== FILE: src\data\projects.ts =====
+import { links } from "./links";
+
+export interface PipelineNode {
+  id: string;
+  label: string;
+  shortLabel: string;
+  detail: string;
+  tech?: string;
+}
+
+export interface ProjectData {
+  id: string;
+  index: string;
+  title: string;
+  tagline: string;
+  status?: string;
+  repoUrl: string;
+  repoLabel: string;
+  liveUrl: string;
+  stack: string[];
+  highlights: string[];
+  pipeline: PipelineNode[];
+  accent: string;
+  layout: "left" | "right";
+}
+
+export const projects: ProjectData[] = [
+  {
+    id: "vidquery-rag",
+    index: "01",
+    title: "VidQuery-RAG",
+    tagline:
+      "Full-stack, multi-video YouTube research platform with timestamp-exact hybrid retrieval and citation-validated answers.",
+    repoUrl: links.vidqueryRepo,
+    repoLabel: "View VidQuery-RAG source on GitHub",
+    liveUrl: links.vidqueryLive,
+    stack: ["Python", "FastAPI", "React", "SQLite", "FAISS", "LangGraph", "Gemini"],
+    highlights: [
+      "Full-stack, multi-video YouTube research platform with asynchronous background ingestion and transcript caching.",
+      "Preserves exact source timestamps through segment-aware chunking, avoiding character-position estimation.",
+      "Configurable hybrid retrieval: BGE-small dense embeddings (FAISS), BM25 sparse search, Reciprocal Rank Fusion (RRF), video-level filtering, and lazy-loaded cross-encoder reranking.",
+      "6-node stateful LangGraph workflow: query classification, conditional retrieval retries, Gemini-powered grounded generation, strict citation validation.",
+      "React split-screen workspace and a reproducible evaluation suite.",
+    ],
+    pipeline: [
+      {
+        id: "youtube",
+        label: "YouTube Videos",
+        shortLabel: "01",
+        detail:
+          "Multi-video URL ingestion queued through asynchronous background workers.",
+        tech: "FastAPI + Async",
+      },
+      {
+        id: "transcript",
+        label: "Transcript Processing",
+        shortLabel: "02",
+        detail:
+          "Extracts raw captions and caches transcripts locally in SQLite to avoid redundant fetches.",
+        tech: "SQLite Cache",
+      },
+      {
+        id: "chunking",
+        label: "Chunking",
+        shortLabel: "03",
+        detail:
+          "Segment-aware chunking preserves exact source timestamps without character-position estimation.",
+        tech: "Timestamp-Exact",
+      },
+      {
+        id: "retrieval",
+        label: "Hybrid Retrieval",
+        shortLabel: "04",
+        detail:
+          "BGE-small dense embeddings (FAISS) + BM25 sparse search fused via Reciprocal Rank Fusion (RRF) with video-level filtering.",
+        tech: "FAISS + BM25 + RRF",
+      },
+      {
+        id: "reranking",
+        label: "Reranking",
+        shortLabel: "05",
+        detail:
+          "Lazy-loaded cross-encoder reranking scores candidate chunks for higher precision.",
+        tech: "Cross-Encoder",
+      },
+      {
+        id: "answers",
+        label: "Grounded Answers",
+        shortLabel: "06",
+        detail:
+          "6-node stateful LangGraph workflow with query classification, conditional retries, Gemini generation, and strict citation validation.",
+        tech: "LangGraph + Gemini",
+      },
+    ],
+    accent: "#22c55e",
+    layout: "left",
+  },
+  {
+    id: "routewise",
+    index: "02",
+    title: "RouteWise",
+    tagline:
+      "AI-powered multimodal travel planner discovering and ranking direct and connecting train and flight journeys.",
+    status: "In development",
+    repoUrl: links.routewiseRepo,
+    repoLabel: "View RouteWise source on GitHub",
+    liveUrl: links.routewiseLive,
+    stack: ["Python", "FastAPI", "React", "MongoDB", "Gemini", "RailRadar", "SerpAPI"],
+    highlights: [
+      "Building an AI-powered multimodal travel planner integrating train and flight APIs to discover and compare direct and connecting journeys.",
+      "Engineering a time-aware, graph-based routing engine with transfer validation and multi-criteria ranking by cost, duration, and transfer preferences.",
+      "Integrating Gemini API for natural-language travel queries and context-grounded itinerary explanations.",
+      "Developing a React interface for route visualization and comparison.",
+    ],
+    pipeline: [
+      {
+        id: "query",
+        label: "User Query",
+        shortLabel: "01",
+        detail:
+          "Natural-language travel request specifying origin, destination, and preferences.",
+        tech: "React Input",
+      },
+      {
+        id: "interpretation",
+        label: "AI Interpretation",
+        shortLabel: "02",
+        detail:
+          "Gemini API parses natural-language intent into structured routing constraints.",
+        tech: "Gemini API",
+      },
+      {
+        id: "discovery",
+        label: "Route Discovery",
+        shortLabel: "03",
+        detail:
+          "Queries train and flight APIs (RailRadar, SerpAPI) for direct and connecting legs.",
+        tech: "RailRadar + SerpAPI",
+      },
+      {
+        id: "routing",
+        label: "Graph-Based Routing",
+        shortLabel: "04",
+        detail:
+          "Time-aware graph engine constructs valid journeys with transfer validation.",
+        tech: "Graph Engine",
+      },
+      {
+        id: "ranking",
+        label: "Ranking",
+        shortLabel: "05",
+        detail:
+          "Multi-criteria scoring across cost, duration, and transfer preferences.",
+        tech: "Multi-Criteria",
+      },
+      {
+        id: "itinerary",
+        label: "Itinerary",
+        shortLabel: "06",
+        detail:
+          "Context-grounded itinerary explanations rendered for side-by-side comparison.",
+        tech: "Gemini + React",
+      },
+    ],
+    accent: "#3b82f6",
+    layout: "right",
+  },
+];
+
+
+===== FILE: src\data\skills.ts =====
+export interface SkillCategory {
+  id: string;
+  label: string;
+  shortLabel: string;
+  accent: string;
+  items: string[];
+  related: string[];
+}
+
+export const skillCategories: SkillCategory[] = [
+  {
+    id: "languages",
+    label: "Languages",
+    shortLabel: "LANG",
+    accent: "#3b82f6",
+    items: ["C++", "C", "Java", "Python", "JavaScript", "SQL", "Bash"],
+    related: ["ai", "frameworks", "core"],
+  },
+  {
+    id: "ai",
+    label: "AI & Retrieval",
+    shortLabel: "AI / RAG",
+    accent: "#8b5cf6",
+    items: [
+      "RAG Pipelines",
+      "LangChain (LCEL)",
+      "LangGraph",
+      "Gemini API",
+      "Hugging Face",
+      "BGE Embeddings",
+      "FAISS",
+    ],
+    related: ["languages", "frameworks", "databases"],
+  },
+  {
+    id: "frameworks",
+    label: "Frameworks & Web",
+    shortLabel: "WEB / API",
+    accent: "#06b6d4",
+    items: ["FastAPI", "React", "Streamlit", "REST APIs"],
+    related: ["ai", "databases", "tools"],
+  },
+  {
+    id: "databases",
+    label: "Databases",
+    shortLabel: "DATA",
+    accent: "#22c55e",
+    items: ["PostgreSQL", "MySQL", "SQLite", "MongoDB", "Redis"],
+    related: ["frameworks", "ai", "core"],
+  },
+  {
+    id: "tools",
+    label: "Developer Tools",
+    shortLabel: "TOOLS",
+    accent: "#f97316",
+    items: [
+      "Git",
+      "GitHub",
+      "Docker",
+      "Linux/CLI",
+      "Postman",
+      "Swagger",
+      "VS Code",
+      "Claude Code",
+      "Antigravity",
+      "OpenCode",
+    ],
+    related: ["frameworks", "languages"],
+  },
+  {
+    id: "core",
+    label: "Core CS",
+    shortLabel: "CS CORE",
+    accent: "#60a5fa",
+    items: [
+      "Data Structures & Algorithms",
+      "Object-Oriented Programming",
+      "DBMS",
+      "Operating Systems",
+      "Computer Networks",
+    ],
+    related: ["languages", "databases"],
+  },
+];
+
+export const skillConnections: Array<[string, string]> = [
+  ["languages", "ai"],
+  ["languages", "core"],
+  ["languages", "frameworks"],
+  ["ai", "frameworks"],
+  ["ai", "databases"],
+  ["frameworks", "databases"],
+  ["frameworks", "tools"],
+  ["databases", "core"],
+];
+
+
+===== FILE: src\hooks\useSectionObserver.ts =====
+import { useEffect, useRef, useState } from "react";
+import { useAgent } from "../agents/AgentContext";
+import type { SectionSequence } from "../agents/types";
+
+export function useSectionObserver(sequence: SectionSequence, threshold = 0.2) {
+  const ref = useRef<HTMLElement>(null);
+  const { controller } = useAgent();
+  const [isInView, setIsInView] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setIsInView(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setHasEntered(true);
+          controller.setActiveSection(sequence.id);
+          void controller.runSequence(sequence);
+        }
+      },
+      { threshold }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [controller, sequence, threshold]);
+
+  return { ref, isInView, hasEntered };
+}
+
+
+===== FILE: src\main.tsx =====
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import "./styles/index.css";
+import App from "./App";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+
+
+===== FILE: src\sequences\about.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const aboutSequence: SectionSequence = {
+  id: "about",
+  steps: [
+    {
+      type: "draw",
+      agent: "architect",
+      target: "#about-panel",
+      message: "Framing README workspace pane",
+      duration: 450,
+    },
+    {
+      type: "select",
+      agent: "researcher",
+      target: "#about-highlights",
+      message: "Annotating core profile facts",
+      duration: 520,
+    },
+    {
+      type: "review",
+      agent: "reviewer",
+      target: "#about-panel",
+      message: "Verified facts against source",
+      duration: 420,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\achievements.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const achievementsSequence: SectionSequence = {
+  id: "achievements",
+  steps: [
+    {
+      type: "select",
+      agent: "researcher",
+      target: "#ach-leetcode",
+      message: "Verifying LeetCode 1797 (Top 8.4%)",
+      duration: 480,
+    },
+    {
+      type: "reveal",
+      agent: "frontend",
+      target: "#achievements-grid",
+      message: "Rendering scoreboard counters",
+      duration: 480,
+    },
+    {
+      type: "review",
+      agent: "reviewer",
+      target: "#ach-nimcet",
+      message: "Confirmed NIMCET 2025 AIR 537",
+      duration: 420,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\contact.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const contactSequence: SectionSequence = {
+  id: "contact",
+  steps: [
+    {
+      type: "parallel",
+      steps: [
+        {
+          type: "move",
+          agent: "architect",
+          target: "#contact-card",
+          anchor: "top-left",
+          status: "signing off",
+          duration: 400,
+        },
+        {
+          type: "move",
+          agent: "frontend",
+          target: "#contact-card",
+          anchor: "right",
+          status: "signing off",
+          duration: 400,
+        },
+        {
+          type: "move",
+          agent: "backend",
+          target: "#contact-card",
+          anchor: "bottom-right",
+          status: "signing off",
+          duration: 400,
+        },
+        {
+          type: "move",
+          agent: "researcher",
+          target: "#contact-links",
+          anchor: "center",
+          status: "verified",
+          duration: 400,
+        },
+      ],
+    },
+    {
+      type: "review",
+      agent: "reviewer",
+      target: "#closing-signature",
+      message: "All agents signed off · Exhaust all the possibilities.",
+      duration: 600,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\education.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const educationSequence: SectionSequence = {
+  id: "education",
+  steps: [
+    {
+      type: "draw",
+      agent: "architect",
+      target: "#education-timeline",
+      message: "Drawing vertical education timeline",
+      duration: 520,
+    },
+    {
+      type: "type",
+      agent: "frontend",
+      target: "#edu-nit-raipur",
+      message: "Populating NIT Raipur (MCA)",
+      duration: 420,
+    },
+    {
+      type: "type",
+      agent: "frontend",
+      target: "#edu-jecrc",
+      message: "Populating JECRC University (BCA)",
+      duration: 420,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\hero.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const heroSequence: SectionSequence = {
+  id: "hero",
+  steps: [
+    {
+      type: "draw",
+      agent: "architect",
+      target: "#hero-frame",
+      message: "Drawing hero layout frame",
+      duration: 500,
+    },
+    {
+      type: "parallel",
+      steps: [
+        {
+          type: "type",
+          agent: "frontend",
+          target: "#hero-name",
+          message: "Rendering display typography",
+          duration: 600,
+        },
+        {
+          type: "select",
+          agent: "researcher",
+          target: "#hero-tagline",
+          message: "Highlighting title & tagline",
+          duration: 550,
+        },
+      ],
+    },
+    {
+      type: "reveal",
+      agent: "backend",
+      target: "#hero-actions",
+      message: "Wiring CTAs & external links",
+      duration: 480,
+    },
+    {
+      type: "review",
+      agent: "reviewer",
+      target: "#hero-badge",
+      message: "Hero pass complete · approved",
+      duration: 480,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\leadership.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const leadershipSequence: SectionSequence = {
+  id: "leadership",
+  steps: [
+    {
+      type: "draw",
+      agent: "architect",
+      target: "#leadership-board",
+      message: "Laying out leadership changelog",
+      duration: 460,
+    },
+    {
+      type: "reveal",
+      agent: "researcher",
+      target: "#lead-placement-coordinator",
+      message: "Documenting T&P Cell responsibilities",
+      duration: 460,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\projects.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const projectsSequence: SectionSequence = {
+  id: "projects",
+  steps: [
+    {
+      type: "draw",
+      agent: "frontend",
+      target: "#project-vidquery-rag",
+      message: "Composing VidQuery-RAG showcase",
+      duration: 460,
+    },
+    {
+      type: "draw",
+      agent: "backend",
+      target: "#pipeline-vidquery-rag",
+      message: "Assembling 6-stage RAG pipeline SVG",
+      duration: 560,
+    },
+    {
+      type: "draw",
+      agent: "backend",
+      target: "#pipeline-routewise",
+      message: "Assembling RouteWise routing graph",
+      duration: 560,
+    },
+    {
+      type: "review",
+      agent: "reviewer",
+      target: "#project-routewise",
+      message: "Verified repo links & status badges",
+      duration: 460,
+    },
+  ],
+};
+
+
+===== FILE: src\sequences\skills.ts =====
+import type { SectionSequence } from "../agents/types";
+
+export const skillsSequence: SectionSequence = {
+  id: "skills",
+  steps: [
+    {
+      type: "draw",
+      agent: "architect",
+      target: "#skills-grid",
+      message: "Organizing 6 skill clusters",
+      duration: 500,
+    },
+    {
+      type: "reveal",
+      agent: "backend",
+      target: "#skill-node-ai",
+      message: "Linking AI & Retrieval ↔ Web / Data",
+      duration: 480,
+    },
+    {
+      type: "select",
+      agent: "researcher",
+      target: "#skill-node-languages",
+      message: "Indexing languages & CS core",
+      duration: 450,
+    },
+  ],
+};
+
+
+===== FILE: src\styles\index.css =====
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0a0a0c;
+  --color-surface: #111115;
+  --color-surface-elevated: #16161c;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+
+  --color-agent-architect: #3b82f6;
+  --color-agent-frontend: #8b5cf6;
+  --color-agent-backend: #22c55e;
+  --color-agent-researcher: #06b6d4;
+  --color-agent-reviewer: #f97316;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-smooth: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0a0a0c;
+  --bg-surface: #111115;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: #f4f4f5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Fine architectural grid background */
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Very subtle SVG noise overlay (no external network requests) */
+.bg-noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 16px;
+  z-index: 100;
+  background: #111115;
+  color: #f4f4f5;
+  border: 1px solid #3b82f6;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0c;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Agent active outline highlight */
+[data-agent-outline="true"] {
+  box-shadow: 0 0 0 1px var(--agent-outline-color, rgba(59, 130, 246, 0.55));
+}
+
+/* Pipeline packet animation */
+@keyframes packetFlow {
+  0% {
+    stroke-dashoffset: 24;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.animate-packet {
+  animation: packetFlow 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-packet {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+/* Blinking cursor for typing effect */
+@keyframes caretBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-caret {
+  animation: caretBlink 0.9s steps(1) infinite;
+}
+
+
+===== FILE: tsconfig.app.json =====
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src"]
+}
+
+
+===== FILE: tsconfig.json =====
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+
+
+===== FILE: tsconfig.node.json =====
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true
+  },
+  "include": ["vite.config.ts"]
+}
+
+
+===== FILE: vite.config.ts =====
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  build: {
+    target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          motion: ['framer-motion', 'gsap'],
+          icons: ['lucide-react'],
+        },
+      },
+    },
+  },
+});
+

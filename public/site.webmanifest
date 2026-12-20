@@ -1,0 +1,16 @@
+{
+  "name": "Harsh Khandelwal — Portfolio",
+  "short_name": "Harsh Khandelwal",
+  "description": "Software Developer | AI & Backend Engineering | Competitive Programmer",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
