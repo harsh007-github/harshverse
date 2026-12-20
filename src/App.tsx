@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { AgentProvider, useAgent } from "./agents/AgentContext";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { AgentProvider, useAgentEngine } from "./agents/AgentContext";
 import { CursorLayer } from "./agents/CursorLayer";
 import { FloatingNav } from "./components/nav/FloatingNav";
 import { AgentActivityLog } from "./components/log/AgentActivityLog";
@@ -18,17 +18,34 @@ const CommandPalette = lazy(() =>
 );
 
 function PortfolioShell() {
-  const { controller } = useAgent();
+  const { controller } = useAgentEngine();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const replayTimerRef = useRef<number | null>(null);
 
   const handleReplayHero = useCallback(() => {
+    if (replayTimerRef.current !== null) {
+      window.clearTimeout(replayTimerRef.current);
+      replayTimerRef.current = null;
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
     controller.cancel();
     controller.resetSection("hero");
-    window.setTimeout(() => {
+
+    replayTimerRef.current = window.setTimeout(() => {
+      replayTimerRef.current = null;
       void controller.runSequence(heroSequence, true);
     }, 180);
   }, [controller]);
+
+  useEffect(() => {
+    return () => {
+      if (replayTimerRef.current !== null) {
+        window.clearTimeout(replayTimerRef.current);
+        replayTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

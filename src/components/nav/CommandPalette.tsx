@@ -22,6 +22,21 @@ export function CommandPalette({ open, onClose, onReplayHero }: CommandPalettePr
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const focusTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const items = useMemo<CommandItem[]>(() => {
     const jump = (id: string) => {
@@ -40,7 +55,11 @@ export function CommandPalette({ open, onClose, onReplayHero }: CommandPalettePr
         document.body.removeChild(ta);
       }
       setCopied(true);
-      window.setTimeout(() => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
         setCopied(false);
         onClose();
       }, 700);
@@ -87,8 +106,25 @@ export function CommandPalette({ open, onClose, onReplayHero }: CommandPalettePr
     if (open) {
       setQuery("");
       setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 20);
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+      focusTimerRef.current = window.setTimeout(() => {
+        focusTimerRef.current = null;
+        inputRef.current?.focus();
+      }, 20);
+    } else if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+      setCopied(false);
     }
+
+    return () => {
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+    };
   }, [open]);
 
   useEffect(() => {

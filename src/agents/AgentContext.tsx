@@ -1,27 +1,55 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AgentController } from "./AgentController";
 import type { AgentLogEntry } from "./types";
 
-interface AgentContextValue {
+interface AgentEngineContextValue {
   controller: AgentController;
-  logs: AgentLogEntry[];
-  activeSection: string;
-  activeCount: number;
   cursorsEnabled: boolean;
   prefersReducedMotion: boolean;
 }
 
-const AgentContext = createContext<AgentContextValue | null>(null);
+interface AgentTelemetryContextValue {
+  logs: AgentLogEntry[];
+  activeSection: string;
+  activeCount: number;
+}
+
+interface AgentContextValue extends AgentEngineContextValue, AgentTelemetryContextValue {}
+
+const AgentEngineContext = createContext<AgentEngineContextValue | null>(null);
+const AgentTelemetryContext = createContext<AgentTelemetryContextValue | null>(null);
+
+function getInitialReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getInitialTouchOrMobile(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+}
 
 export function AgentProvider({ children }: { children: ReactNode }) {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(getInitialReducedMotion);
+  const [isTouchOrMobile, setIsTouchOrMobile] = useState<boolean>(getInitialTouchOrMobile);
+
+  const cursorsEnabled = !prefersReducedMotion && !isTouchOrMobile;
+
   const controllerRef = useRef<AgentController | null>(null);
   if (!controllerRef.current) {
-    controllerRef.current = new AgentController();
+    controllerRef.current = new AgentController(cursorsEnabled);
   }
   const controller = controllerRef.current;
 
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [isTouchOrMobile, setIsTouchOrMobile] = useState(false);
   const [logs, setLogs] = useState<AgentLogEntry[]>([]);
   const [activeSection, setActiveSection] = useState("hero");
   const [activeCount, setActiveCount] = useState(0);
@@ -44,7 +72,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const cursorsEnabled = !prefersReducedMotion && !isTouchOrMobile;
+  useLayoutEffect(() => {
+    controller.setEnabled(cursorsEnabled);
+  }, [controller, cursorsEnabled]);
 
   useEffect(() => {
     controller.mount();
@@ -59,27 +89,47 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     };
   }, [controller]);
 
-  useEffect(() => {
-    controller.setEnabled(cursorsEnabled);
-  }, [controller, cursorsEnabled]);
-
-  const value = useMemo<AgentContextValue>(
+  const engineValue = useMemo<AgentEngineContextValue>(
     () => ({
       controller,
-      logs,
-      activeSection,
-      activeCount,
       cursorsEnabled,
       prefersReducedMotion,
     }),
-    [controller, logs, activeSection, activeCount, cursorsEnabled, prefersReducedMotion]
+    [controller, cursorsEnabled, prefersReducedMotion]
   );
 
-  return <AgentContext.Provider value={value}>{children}</AgentContext.Provider>;
+  const telemetryValue = useMemo<AgentTelemetryContextValue>(
+    () => ({
+      logs,
+      activeSection,
+      activeCount,
+    }),
+    [logs, activeSection, activeCount]
+  );
+
+  return (
+    <AgentEngineContext.Provider value={engineValue}>
+      <AgentTelemetryContext.Provider value={telemetryValue}>
+        {children}
+      </AgentTelemetryContext.Provider>
+    </AgentEngineContext.Provider>
+  );
 }
 
-export function useAgent() {
-  const ctx = useContext(AgentContext);
-  if (!ctx) throw new Error("useAgent must be used within AgentProvider");
+export function useAgentEngine(): AgentEngineContextValue {
+  const ctx = useContext(AgentEngineContext);
+  if (!ctx) throw new Error("useAgentEngine must be used within AgentProvider");
   return ctx;
+}
+
+export function useAgentTelemetry(): AgentTelemetryContextValue {
+  const ctx = useContext(AgentTelemetryContext);
+  if (!ctx) throw new Error("useAgentTelemetry must be used within AgentProvider");
+  return ctx;
+}
+
+export function useAgent(): AgentContextValue {
+  const engine = useAgentEngine();
+  const telemetry = useAgentTelemetry();
+  return useMemo(() => ({ ...engine, ...telemetry }), [engine, telemetry]);
 }

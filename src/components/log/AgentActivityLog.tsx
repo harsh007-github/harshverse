@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Terminal } from "lucide-react";
 import { AGENTS } from "../../agents/agents.config";
-import { useAgent } from "../../agents/AgentContext";
+import { useAgentTelemetry } from "../../agents/AgentContext";
 
 export function AgentActivityLog() {
-  const { logs, activeSection, activeCount } = useAgent();
+  const { logs, activeSection, activeCount } = useAgentTelemetry();
   const [open, setOpen] = useState(false);
 
   return (
